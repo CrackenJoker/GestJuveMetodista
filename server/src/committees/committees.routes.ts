@@ -49,6 +49,7 @@ committeesRouter.get("/", requirePermission("committees.read"), async (req, res)
         attributes: ["id"]
       });
       if (!participant) return res.json({ success: true, data: [] });
+      if (req.query.scope === "weekly-update" && req.auth!.roles.includes("COMMITTEE_SECRETARY") && !req.auth!.roles.includes("COMMITTEE_COORDINATOR")) return res.json({ success: true, data: [] });
       const assignmentWhere: WhereOptions = {
         organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE",
         [Op.or]: [
