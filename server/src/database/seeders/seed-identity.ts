@@ -17,8 +17,8 @@ const permissionDefinitions = [
 ] as const;
 
 const rolePermissions: Record<(typeof roleDefinitions)[number][0], readonly string[]> = {
-  DIRECTOR: permissionDefinitions,
-  VICE_DIRECTOR: ["executive.read", "organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.create", "weekly_updates.submit", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read"],
+  DIRECTOR: permissionDefinitions.filter(code => !["weekly_updates.create", "weekly_updates.submit"].includes(code)),
+  VICE_DIRECTOR: ["executive.read", "organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read"],
   SECRETARY: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read", "reports.generate"],
   TREASURER: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "reports.read"],
   COMMITTEE_SECRETARY: ["members.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
