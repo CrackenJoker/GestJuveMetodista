@@ -245,3 +245,42 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(59, 105, 148
 .executive-history-row small, .executive-history-row > span:not(.member-status) { color: #929daa; font-size: 9px; }
 @media (max-width: 900px) { .executive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .executive-rules { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .executive-grid { grid-template-columns: 1fr; } .executive-director-card { align-items: flex-start; } .executive-director-badge { font-size: 8px; } .executive-history-row { flex-wrap: wrap; padding: 10px 0; } }
+
+
+/* Projects module */
+.projects-add { width: auto; min-width: 135px; min-height: 40px; margin: 0; padding: 0 15px; }
+.project-filters { display: flex; gap: 10px; margin-bottom: 17px; }
+.project-filters input, .project-filters select { height: 40px; padding: 0 12px; border: 1px solid #e3e9ef; border-radius: 7px; background: white; color: #536477; font-size: 11px; }
+.project-filters input { width: min(100%, 340px); }
+.project-filters select { min-width: 165px; }
+.project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.project-card { min-width: 0; padding: 17px; border: 1px solid #e8edf2; border-radius: 9px; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.project-card:hover, .project-card.selected { border-color: #b8cbdc; box-shadow: 0 4px 15px rgba(29, 58, 84, .05); }
+.project-card-top { display: flex; align-items: center; justify-content: space-between; }
+.project-symbol { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 8px; background: #fbf4e9; color: #a77a37; font-size: 18px; }
+.project-status { padding: 5px 8px; border-radius: 5px; background: #f1f4f7; color: #778595; font-size: 9px; font-weight: 700; }
+.project-status.active { background: #edf6f0; color: #4b8964; }
+.project-status.completed { background: #edf3fa; color: #4d7397; }
+.project-status.paused { background: #fbf4e9; color: #a77a37; }
+.project-status.cancelled { background: #fbefef; color: #a75b5b; }
+.project-card h2 { overflow: hidden; margin: 13px 0 6px; color: #405267; font-family: Manrope, sans-serif; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.project-card > p { min-height: 31px; margin: 0; color: #8995a2; font-size: 10px; line-height: 1.6; }
+.project-card-meta { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding-top: 11px; border-top: 1px solid #f0f2f5; }
+.project-card-meta span, .project-info-grid small { color: #929daa; font-size: 9px; }
+.project-card-meta strong, .project-info-grid strong { color: #526477; font-size: 10px; font-weight: 600; }
+.project-card-bottom { display: flex; justify-content: space-between; gap: 10px; margin-top: 13px; color: #82909e; font-size: 9px; }
+.project-detail { margin-top: 21px; padding: 20px; border: 1px solid #e8edf2; border-radius: 9px; background: white; }
+.project-detail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.project-detail-heading h2 { margin: 7px 0 5px; color: #34465a; font-family: Manrope, sans-serif; font-size: 18px; }
+.project-detail-heading p { margin: 0; color: #8995a2; font-size: 10px; line-height: 1.6; }
+.project-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.project-detail-actions > button:not(.primary-button) { min-height: 37px; padding: 0 12px; border: 1px solid #e2e7ed; border-radius: 6px; background: white; color: #647487; font-size: 10px; cursor: pointer; }
+.project-detail-actions .primary-button { width: auto; min-height: 37px; margin: 0; padding: 0 12px; font-size: 10px; }
+.project-info-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 19px; padding: 15px 0; border-top: 1px solid #f0f2f5; border-bottom: 1px solid #f0f2f5; }
+.project-info-grid > div { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.project-objectives { margin-top: 16px; }
+.project-objectives p { margin: 7px 0 0; color: #667789; font-size: 11px; line-height: 1.7; white-space: pre-wrap; }
+.project-date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.project-date-fields > div { display: flex; min-width: 0; flex-direction: column; }
+@media (max-width: 900px) { .project-grid { grid-template-columns: 1fr; } .project-info-grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 560px) { .project-filters { flex-direction: column; } .project-filters input, .project-filters select { width: 100%; } .project-detail-heading { flex-direction: column; } .project-date-fields { grid-template-columns: 1fr; } }
