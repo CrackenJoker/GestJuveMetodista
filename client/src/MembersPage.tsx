@@ -145,7 +145,7 @@ export default function MembersPage({ accessToken, apiUrl, canManageMembers, can
             <thead><tr><th>Nome</th><th>Contacto</th><th>Data de entrada</th><th>Estado</th>{canManageMembers && <th>Acções</th>}</tr></thead>
             <tbody>
               {loading ? <tr><td colSpan={canManageMembers ? 5 : 4} className="table-empty">A carregar membros...</td></tr> :
-                members.length === 0 ? <tr><td colSpan={5} className="table-empty">Ainda não existem membros para os filtros seleccionados.</td></tr> :
+                members.length === 0 ? <tr><td colSpan={canManageMembers ? 5 : 4} className="table-empty">Ainda não existem membros para os filtros seleccionados.</td></tr> :
                 members.map(member => <tr key={member.id}>
                   <td><strong className="member-name">{member.fullName}</strong><small className="member-subtitle">{member.email ?? "Sem email registado"}</small></td>
                   <td>{member.phone ?? "—"}</td>
