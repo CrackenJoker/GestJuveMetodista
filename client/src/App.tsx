@@ -340,29 +340,45 @@ export default function App() {
 
   const { profile } = session;
   const firstName = profile.user.fullName.trim().split(/\s+/)[0];
-  const canViewExecutive = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role));
-  const canManageExecutive = profile.roles.includes("DIRECTOR");
-  const canViewOrganizationProfile = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY"].includes(role));
-  const canManageOrganizationProfile = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
-  const canViewReports = profile.roles.some(role => ["ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_SECRETARY", "COMMITTEE_COORDINATOR", "PROJECT_COORDINATOR"].includes(role));
-  const canViewMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_SECRETARY"].includes(role));
-  const canViewSecretariat = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY"].includes(role));
-  const canViewFinance = profile.roles.some(role => ["DIRECTOR", "TREASURER"].includes(role));
-  const canManageMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
-  const canViewCommittees = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_COORDINATOR", "COMMITTEE_SECRETARY"].includes(role));
-  const visibleNavigation = navigation.filter(item =>
-    (item.id !== "vice-dashboard" || profile.roles.includes("VICE_DIRECTOR")) &&
-    (item.id !== "executive" || canViewExecutive) &&
-    (item.id !== "members" || canViewMembers) &&
-    (item.id !== "committees" || canViewCommittees) &&
-    (item.id !== "projects" || hasAssignedProjects || profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role))) &&
-    (item.id !== "reports" || canViewReports) &&
-    (item.id !== "org-profile" || canViewOrganizationProfile) &&
-    (item.id !== "secretariat" || canViewSecretariat) &&
-    (item.id !== "finance" || canViewFinance) &&
-    (item.id !== "weekly" || !profile.roles.some(role => ["ADMIN", "VICE_DIRECTOR"].includes(role)))
-  );
-  const currentPage = visibleNavigation.find(item => item.id === activePage) ?? navigation.find(item => item.id === "overview")!;
+  // A navegação é construída pela função principal de cada perfil.
+  // Quando uma conta acumula funções, recebe a união das áreas autorizadas, sem menus genéricos desnecessários.
+  const isDirector = profile.roles.some(role => ["ADMIN", "DIRECTOR"].includes(role));
+  const isViceDirector = profile.roles.includes("VICE_DIRECTOR");
+  const isTreasurer = profile.roles.includes("TREASURER");
+  const isSecretary = profile.roles.includes("SECRETARY");
+  const isCommitteeLead = profile.roles.some(role => ["COMMITTEE_COORDINATOR", "COMMITTEE_SECRETARY"].includes(role));
+  const isProjectLead = profile.roles.includes("PROJECT_COORDINATOR");
+  const canViewExecutive = isDirector || isViceDirector;
+  const canManageExecutive = isDirector;
+  const canViewOrganizationProfile = isDirector || isViceDirector || isSecretary;
+  const canManageOrganizationProfile = isDirector || isViceDirector;
+  const canViewReports = isDirector || isViceDirector || isSecretary || isTreasurer || isCommitteeLead || isProjectLead;
+  const canViewMembers = isDirector || isSecretary;
+  const canViewSecretariat = isDirector || isSecretary;
+  const canViewFinance = isDirector || isTreasurer;
+  const canManageMembers = isDirector || isViceDirector;
+  const canViewCommittees = isDirector || isViceDirector || isCommitteeLead;
+  const canViewProjects = isDirector || isViceDirector || isProjectLead;
+  const canViewWeekly = isDirector || isViceDirector || isCommitteeLead || isProjectLead;
+  const visibleNavigation = navigation.filter(item => {
+    if (isDirector) return true;
+    switch (item.id) {
+      case "vice-dashboard": return isViceDirector;
+      case "overview": return !(isViceDirector || isTreasurer || isSecretary || isCommitteeLead || isProjectLead);
+      case "members": return canViewMembers;
+      case "committees": return canViewCommittees;
+      case "executive": return canViewExecutive;
+      case "projects": return canViewProjects && (isViceDirector || isProjectLead || hasAssignedProjects);
+      case "weekly": return canViewWeekly;
+      case "reports": return canViewReports;
+      case "org-profile": return canViewOrganizationProfile;
+      case "secretariat": return canViewSecretariat;
+      case "finance": return canViewFinance;
+      case "settings": return true;
+      default: return false;
+    }
+  });
+  const currentPage = visibleNavigation.find(item => item.id === activePage) ?? visibleNavigation[0] ?? navigation.find(item => item.id === "overview")!;
 
   return (
     <main className={`app-layout theme-${theme} ${sidebarHidden ? "sidebar-hidden" : ""} ${isCompactLayout ? "compact-layout" : ""}`}>
@@ -383,7 +399,7 @@ export default function App() {
 
       <section className="workspace">
         <header className="topbar"><div className="topbar-left"><button type="button" className="menu-toggle" onClick={() => setSidebarHidden(value => !value)} aria-label={sidebarHidden ? "Expandir menu lateral" : "Recolher menu lateral"} aria-expanded={!sidebarHidden} title={sidebarHidden ? "Expandir menu" : "Recolher menu"}>{sidebarHidden ? "☰" : "←"}<span>{sidebarHidden ? "Expandir menu" : "Recolher menu"}</span></button><div className="breadcrumb">GestJuveMetodista <span>/</span> {currentPage.label}</div></div><div className="topbar-right"><span className="environment-tag"><i /> Desenvolvimento</span><div className="user-menu"><span className="user-avatar">{firstName.slice(0, 1).toUpperCase()}</span><span className="user-menu-text"><strong>{profile.user.fullName}</strong><small>{profile.roles.join(" · ") || "Membro"}</small></span><button type="button" className="logout-button" onClick={handleLogout}>Sair</button></div></div></header>
-        {activePage === "vice-dashboard" && profile.roles.includes("VICE_DIRECTOR") ? <ViceDirectorPage accessToken={session.accessToken} apiUrl={API_URL} organizationName={profile.organization.name} onNavigate={page => { window.location.hash = page; setActivePage(page); }} /> : activePage === "finance" && canViewFinance ? <TreasuryPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "secretariat" && canViewSecretariat ? <SecretaryPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} canManageMembers={canManageMembers} canManageAccounts={profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role))} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "weekly" ? <WeeklyUpdatesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "overview" ? <DashboardPage accessToken={session.accessToken} apiUrl={API_URL} organizationName={profile.organization.name} roles={profile.roles} /> : activePage === "reports" && canViewReports ? <ReportsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "org-profile" && canViewOrganizationProfile ? <OrganizationProfilePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageOrganizationProfile} /> : activePage === "settings" ? <SettingsPage accessToken={session.accessToken} apiUrl={API_URL} profile={profile} theme={theme} onThemeChange={setTheme} /> : <div className="page-content">
+        {activePage === "vice-dashboard" && isViceDirector ? <ViceDirectorPage accessToken={session.accessToken} apiUrl={API_URL} organizationName={profile.organization.name} onNavigate={page => { window.location.hash = page; setActivePage(page); }} /> : activePage === "finance" && canViewFinance ? <TreasuryPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "secretariat" && canViewSecretariat ? <SecretaryPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "members" && canViewMembers ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} canManageMembers={canManageMembers} canManageAccounts={profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role))} /> : activePage === "committees" && canViewCommittees ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" && canViewProjects ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "weekly" && canViewWeekly ? <WeeklyUpdatesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "overview" ? <DashboardPage accessToken={session.accessToken} apiUrl={API_URL} organizationName={profile.organization.name} roles={profile.roles} /> : activePage === "reports" && canViewReports ? <ReportsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "org-profile" && canViewOrganizationProfile ? <OrganizationProfilePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageOrganizationProfile} /> : activePage === "settings" ? <SettingsPage accessToken={session.accessToken} apiUrl={API_URL} profile={profile} theme={theme} onThemeChange={setTheme} /> : <div className="page-content">
           <div className="page-heading"><div><span className="eyebrow">PAINEL DE CONTROLO</span><h1>Bom dia, {firstName}.</h1><p>Bem-vindo ao espaço de gestão da sua organização.</p></div><div className="today-chip">{new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(new Date())}</div></div>
           <section className="welcome-banner"><div><span className="banner-label">ORGANIZAÇÃO ACTIVA</span><h2>{profile.organization.name}</h2><p>O seu acesso está activo. A partir daqui poderá acompanhar a actividade da organização à medida que os módulos forem disponibilizados.</p></div><div className="banner-emblem">GJ</div></section>
           <div className="section-title"><div><h2>Área de trabalho</h2><p>Os módulos do sistema serão activados por etapas.</p></div></div>
