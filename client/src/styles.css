@@ -41,6 +41,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(59, 105, 148
 .loading-screen { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: #718094; font-size: 13px; }
 .loading-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: #193b59; color: white; font-weight: 800; }
 .app-layout { display: flex; min-height: 100vh; background: #f5f7fa; }
+.app-layout.sidebar-hidden .sidebar { display: none; }
+.app-layout.sidebar-hidden .workspace { width: 100%; margin-left: 0; }
 .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 2; display: flex; width: 250px; flex-direction: column; padding: 26px 17px 18px; border-right: 1px solid #e8edf2; background: #fff; }
 .sidebar-brand { gap: 10px; padding: 0 8px 27px; color: #20364c; font-size: 13px; }
 .sidebar-brand .brand-symbol { width: 35px; height: 35px; }
@@ -65,6 +67,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(59, 105, 148
 .sidebar-version { margin: 15px 4px 0; color: #a2acb7; font-size: 9px; }
 .workspace { min-width: 0; width: calc(100% - 250px); margin-left: 250px; }
 .topbar { position: sticky; top: 0; z-index: 1; display: flex; height: 69px; align-items: center; justify-content: space-between; padding: 0 35px; border-bottom: 1px solid #e9edf2; background: rgba(255,255,255,.94); backdrop-filter: blur(12px); }
+.topbar-left { display: flex; min-width: 0; align-items: center; gap: 18px; }
+.menu-toggle { display: inline-flex; min-height: 34px; align-items: center; justify-content: center; gap: 7px; padding: 0 10px; border: 1px solid #dfe6ed; border-radius: 7px; background: #fff; color: #38536c; font-size: 11px; font-weight: 650; cursor: pointer; white-space: nowrap; }
+.menu-toggle:hover { border-color: #9db2c5; background: #f4f8fb; }
+.menu-toggle:focus-visible { outline: 3px solid rgba(56, 111, 157, .25); outline-offset: 2px; }
 .breadcrumb { color: #8995a2; font-size: 11px; }
 .breadcrumb span { padding: 0 9px; color: #c1c8d0; }
 .topbar-right, .user-menu { display: flex; align-items: center; gap: 19px; }
