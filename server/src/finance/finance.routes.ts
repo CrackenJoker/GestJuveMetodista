@@ -8,7 +8,7 @@ import { sequelize } from "../config/database";
 export const financeRouter=Router();
 financeRouter.use(authenticate);
 const canRead=requireRole("DIRECTOR","TREASURER");
-const canManage=requireRole("DIRECTOR","TREASURER");
+const canManage=requireRole("TREASURER");
 const treasurerOnly=requireRole("TREASURER");
 const directorOnly=requireRole("DIRECTOR");
 const accountSchema=z.object({name:z.string().trim().min(2).max(120),accountType:z.enum(["CASH","BANK","MOBILE"]),openingBalance:z.coerce.number().min(0).max(999999999999),description:z.string().max(500).optional().nullable()});
