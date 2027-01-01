@@ -19,9 +19,9 @@ async function main() {
     const slug = (await ask("Identificador (slug, ex.: juventude-central): ")).toLowerCase();
     const fullName = await ask("Nome completo do Director: ");
     const email = (await ask("Email do Director: ")).toLowerCase();
-    const password = await ask("Palavra-passe inicial (mínimo 12 caracteres): ");
+    const password = process.env.BOOTSTRAP_DIRECTOR_PASSWORD ?? "";
     if (!organizationName || !/^[a-z0-9-]{2,100}$/.test(slug) || !fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 12) {
-      throw new Error("Dados inválidos. Verifique o nome, slug, email e palavra-passe.");
+      throw new Error("Dados inválidos. Verifique o nome, slug, email e defina BOOTSTRAP_DIRECTOR_PASSWORD com pelo menos 12 caracteres.");
     }
     const existingOrg = await Organization.findOne({ where: { slug } });
     const existingUser = await User.findOne({ where: { email } });
