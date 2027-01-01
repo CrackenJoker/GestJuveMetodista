@@ -33,7 +33,11 @@ export default function MembersPage({ accessToken, apiUrl, canManageAccounts }: 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [saving, setSaving] = useState(false);\n  const [accountMember, setAccountMember] = useState<Member | null>(null);\n  const [accountEmail, setAccountEmail] = useState("");\n  const [temporaryPassword, setTemporaryPassword] = useState("");\n  const [accountSaving, setAccountSaving] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [accountMember, setAccountMember] = useState<Member | null>(null);
+  const [accountEmail, setAccountEmail] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [accountSaving, setAccountSaving] = useState(false);
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
@@ -108,7 +112,8 @@ export default function MembersPage({ accessToken, apiUrl, canManageAccounts }: 
       setAccountSaving(false);
     }
   }
-\n  async function toggleStatus(member: Member) {
+
+  async function toggleStatus(member: Member) {
     setError(""); setNotice("");
     try {
       await api<Member>(`${apiUrl}/members/${member.id}`, accessToken, {
