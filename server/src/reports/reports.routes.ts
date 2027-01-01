@@ -104,7 +104,17 @@ reportsRouter.get("/", requirePermission("reports.read"), async (req, res) => {
     const executionRate = (totals.completed + totals.participated + totals.cancelled + totals.postponed + totals.planned) > 0
       ? Math.round((totals.completed / (totals.completed + totals.planned + totals.postponed + totals.cancelled)) * 100)
       : 0;
-    return res.json({ success: true, data: { period: { start, end }, totals, executionRate, bySource: Array.from(grouped.values()).sort((a, b) => b.completed - a.completed || a.name.localeCompare(b.name)), generatedAt: new Date().toISOString() } });
+    const coverage = [
+      { code: "ACTIVITIES", label: "Actividades aprovadas", status: "AVAILABLE", detail: "Consolidadas a partir das actualizações semanais aprovadas." },
+      { code: "ORGANIZATION_PROFILE", label: "Perfil da organização, visão e objectivos", status: "MISSING", detail: "Falta um módulo de perfil institucional e caracterização dos jovens." },
+      { code: "FUNCTIONAL_ASSESSMENT", label: "Estado geral e funcional da organização", status: "MISSING", detail: "Falta a avaliação estruturada das áreas espiritual, fraternal, recreativa, comunitária, financeira e das relações institucionais." },
+      { code: "ROUTINE_SCHEDULE", label: "Dinâmica e calendário regular de trabalho", status: "MISSING", detail: "Falta o registo dos dias, locais, horários e modalidades das actividades regulares." },
+      { code: "EVANGELISM", label: "Pessoas evangelizadas e membros reavivados", status: "MISSING", detail: "Faltam indicadores próprios de evangelização e acompanhamento." },
+      { code: "PARTICIPATION_VISITS", label: "Participações e visitas recebidas", status: "MISSING", detail: "As participações externas registadas não substituem o registo de visitas recebidas." },
+      { code: "ANNEXES", label: "Anexos A, B e C", status: "MISSING", detail: "Faltam os instrumentos de avaliação das classes distantes, plano curricular e implementação do PDO." },
+      { code: "THEME_SCRIPTURE", label: "Tema institucional e texto bíblico", status: "MISSING", detail: "Falta a configuração institucional validada para o período." }
+    ];
+    return res.json({ success: true, data: { period: { start, end }, totals, executionRate, bySource: Array.from(grouped.values()).sort((a, b) => b.completed - a.completed || a.name.localeCompare(b.name)), coverage, finalIssueAllowed: coverage.every(item => item.status === "AVAILABLE" || item.status === "NO_RECORDS"), generatedAt: new Date().toISOString() } });
   } catch {
     return res.status(500).json({ success: false, error: { code: "REPORT_GENERATION_FAILED", message: "Não foi possível gerar o relatório." } });
   }
