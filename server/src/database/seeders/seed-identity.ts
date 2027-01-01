@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { sequelize } from "../../config/database";
-import { Permission, Role } from "../../models";
+import { Permission, Role, RolePermission } from "../../models";
 
 const roleDefinitions = [
   ["DIRECTOR", "Director"], ["VICE_DIRECTOR", "Vice-Director"], ["SECRETARY", "Secretário"],
   ["TREASURER", "Tesoureiro"], ["COMMITTEE_SECRETARY", "Secretário de Comissão"],
   ["PROJECT_COORDINATOR", "Coordenador de Projecto"], ["COLLABORATOR", "Colaborador"]
 ] as const;
+
 const permissionDefinitions = [
   "organization.read", "organization.manage", "members.read", "members.manage",
   "committees.read", "committees.manage", "projects.read", "projects.manage",
@@ -14,13 +15,40 @@ const permissionDefinitions = [
   "reports.read", "reports.generate", "users.manage", "audit.read"
 ] as const;
 
+const rolePermissions: Record<(typeof roleDefinitions)[number][0], readonly string[]> = {
+  DIRECTOR: permissionDefinitions,
+  VICE_DIRECTOR: ["organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.create", "weekly_updates.submit", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read"],
+  SECRETARY: ["organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read", "reports.generate"],
+  TREASURER: ["organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "reports.read"],
+  COMMITTEE_SECRETARY: ["members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
+  PROJECT_COORDINATOR: ["projects.read", "projects.manage", "committees.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
+  COLLABORATOR: ["projects.read", "committees.read", "weekly_updates.create"]
+};
+
 export async function seedIdentity(): Promise<void> {
   await sequelize.transaction(async (transaction) => {
+    const roles = new Map<string, Role>();
+    const permissions = new Map<string, Permission>();
     for (const [code, name] of roleDefinitions) {
-      await Role.findOrCreate({ where: { code }, defaults: { id: randomUUID(), code, name }, transaction });
+      const [role] = await Role.findOrCreate({ where: { code }, defaults: { id: randomUUID(), code, name }, transaction });
+      roles.set(code, role);
     }
     for (const code of permissionDefinitions) {
-      await Permission.findOrCreate({ where: { code }, defaults: { id: randomUUID(), code, description: code.replace(".", " — ") }, transaction });
+      const [permission] = await Permission.findOrCreate({ where: { code }, defaults: { id: randomUUID(), code, description: code.replace(".", " — ") }, transaction });
+      permissions.set(code, permission);
+    }
+    for (const [roleCode, codes] of Object.entries(rolePermissions)) {
+      const role = roles.get(roleCode);
+      if (!role) throw new Error(`Perfil não encontrado: ${roleCode}`);
+      for (const permissionCode of codes) {
+        const permission = permissions.get(permissionCode);
+        if (!permission) throw new Error(`Permissão não encontrada: ${permissionCode}`);
+        await RolePermission.findOrCreate({
+          where: { roleId: role.id, permissionId: permission.id },
+          defaults: { id: randomUUID(), roleId: role.id, permissionId: permission.id },
+          transaction
+        });
+      }
     }
   });
 }
