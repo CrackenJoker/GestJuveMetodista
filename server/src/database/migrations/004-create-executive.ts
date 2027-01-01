@@ -15,12 +15,9 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal("CURRENT_TIMESTAMP") },
     updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal("CURRENT_TIMESTAMP") }
   });
-  await queryInterface.addConstraint("executive_appointments", {
-    fields: ["organization_id", "participant_id"], type: "foreign key",
-    name: "fk_executive_participant_same_org",
-    references: { table: "organization_participants", field: ["organization_id", "id"] },
-    onDelete: "RESTRICT"
-  });
+  await queryInterface.sequelize.query(
+    "ALTER TABLE executive_appointments ADD CONSTRAINT fk_executive_participant_same_org FOREIGN KEY (organization_id, participant_id) REFERENCES organization_participants (organization_id, id) ON DELETE RESTRICT"
+  );
   await queryInterface.sequelize.query(
     "CREATE UNIQUE INDEX uq_executive_single_active_position ON executive_appointments (organization_id, position_code) WHERE status = 'ACTIVE' AND position_code <> 'EXECUTIVE_MEMBER'"
   );
