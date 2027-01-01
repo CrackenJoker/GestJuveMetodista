@@ -34,6 +34,29 @@ async function sourceExists(orgId: string, type: "COMMITTEE" | "PROJECT", id: st
     : Boolean(await Project.findOne({ where: { id, organizationId: orgId }, attributes: ["id"] }));
 }
 
+function isMonitoringRole(roles: string[]): boolean {
+  return roles.some(role => ["ADMIN", "DIRECTOR", "VICE_DIRECTOR"].includes(role));
+}
+
+async function isResponsibleForSource(req: import("express").Request, type: "COMMITTEE" | "PROJECT", id: string): Promise<boolean> {
+  if (isMonitoringRole(req.auth!.roles)) return false;
+  const participant = await OrganizationParticipant.findOne({
+    where: { organizationId: req.auth!.organizationId, membershipId: req.auth!.membershipId, status: "ACTIVE" },
+    attributes: ["id"]
+  });
+  if (!participant) return false;
+  if (type === "COMMITTEE") {
+    return Boolean(await CommitteeMember.findOne({
+      where: { organizationId: req.auth!.organizationId, committeeId: id, participantId: participant.id, status: "ACTIVE", isLeader: true },
+      attributes: ["id"]
+    }));
+  }
+  return Boolean(await ProjectMember.findOne({
+    where: { organizationId: req.auth!.organizationId, projectId: id, participantId: participant.id, status: "ACTIVE", assignmentRole: "COORDINATOR" },
+    attributes: ["id"]
+  }));
+}
+
 weeklyUpdatesRouter.get("/", requirePermission("weekly_updates.create"), async (req, res) => {
   try {
     const where: Record<string, unknown> = { organizationId: req.auth!.organizationId };
@@ -52,14 +75,8 @@ weeklyUpdatesRouter.post("/", requirePermission("weekly_updates.create"), async 
   try {
     if (!await sourceExists(req.auth!.organizationId, parsed.data.sourceType, parsed.data.sourceId))
       return res.status(404).json({ success: false, error: { code: "SOURCE_NOT_FOUND", message: "Comissão ou projecto não encontrado nesta organização." } });
-    if (!req.auth!.roles.some(r => ["DIRECTOR", "VICE_DIRECTOR"].includes(r))) {
-      const participant = await OrganizationParticipant.findOne({ where: { organizationId: req.auth!.organizationId, membershipId: req.auth!.membershipId }, attributes: ["id"] });
-      if (!participant) return res.status(403).json({ success: false, error: { code: "SOURCE_ACCESS_DENIED", message: "Não tem uma associação de membro activa." } });
-      const assignment = parsed.data.sourceType === "COMMITTEE"
-        ? await CommitteeMember.findOne({ where: { organizationId: req.auth!.organizationId, committeeId: parsed.data.sourceId, participantId: participant.id, status: "ACTIVE" }, attributes: ["id"] })
-        : await ProjectMember.findOne({ where: { organizationId: req.auth!.organizationId, projectId: parsed.data.sourceId, participantId: participant.id, status: "ACTIVE" }, attributes: ["id"] });
-      if (!assignment) return res.status(403).json({ success: false, error: { code: "SOURCE_ACCESS_DENIED", message: "Só pode criar actualizações para comissões ou projectos em que participa." } });
-    }
+    if (!await isResponsibleForSource(req, parsed.data.sourceType, parsed.data.sourceId))
+      return res.status(403).json({ success: false, error: { code: "SOURCE_ACCESS_DENIED", message: "Só o responsável formal da comissão ou coordenador do projecto pode lançar actividades. A Direcção tem acesso apenas de monitorização." } });
     const existing = await sequelize.models.WeeklyUpdate.findOne({ where: {
       organizationId: req.auth!.organizationId, sourceType: parsed.data.sourceType, sourceId: parsed.data.sourceId,
       periodStart: parsed.data.periodStart, periodEnd: parsed.data.periodEnd
@@ -225,9 +242,10 @@ const activitySchema = activityFields.superRefine((value, ctx) => {
 });
 
 async function canEditWeeklyUpdate(update: any, req: import("express").Request): Promise<boolean> {
+  if (isMonitoringRole(req.auth!.roles)) return false;
   if (!["DRAFT","RETURNED"].includes(String(update.get("status")))) return false;
-  if (update.get("createdBy") === req.auth!.userId) return true;
-  return req.auth!.roles.includes("DIRECTOR");
+  if (update.get("createdBy") !== req.auth!.userId) return false;
+  return isResponsibleForSource(req, String(update.get("sourceType")) as "COMMITTEE" | "PROJECT", String(update.get("sourceId")));
 }
 
 weeklyUpdatesRouter.get("/:id/activities", requirePermission("weekly_updates.create"), async (req, res) => {
