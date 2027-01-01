@@ -11,6 +11,25 @@ committeesRouter.use(authenticate);
 
 const committeeAttributes = ["id", "name", "description", "committeeTypeCode", "status", "createdAt", "updatedAt"];
 const assignmentAttributes = ["id", "functionTitle", "isLeader", "status", "joinedAt", "leftAt"];
+const globalCommitteeReaders = ["ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"];
+async function canReadCommittee(req: import("express").Request, committeeId: string): Promise<boolean> {
+  if (req.auth!.roles.some(role => globalCommitteeReaders.includes(role))) return true;
+  const participant = await OrganizationParticipant.findOne({
+    where: { organizationId: req.auth!.organizationId, membershipId: req.auth!.membershipId, status: "ACTIVE" },
+    attributes: ["id"]
+  });
+  if (!participant) return false;
+  const assignmentWhere: WhereOptions = {
+    organizationId: req.auth!.organizationId, committeeId, participantId: participant.id, status: "ACTIVE",
+    [Op.or]: [
+      ...(req.auth!.roles.includes("COMMITTEE_COORDINATOR") ? [{ isLeader: true }] : []),
+      ...(req.auth!.roles.includes("COMMITTEE_SECRETARY") ? [{ functionTitle: { [Op.iLike]: "%secret%" } }] : [])
+    ]
+  };
+  if (!req.auth!.roles.some(role => ["COMMITTEE_COORDINATOR", "COMMITTEE_SECRETARY"].includes(role))) return false;
+  return Boolean(await CommitteeMember.findOne({ where: assignmentWhere, attributes: ["id"] }));
+}
+
 
 committeesRouter.get("/", requirePermission("committees.read"), async (req, res) => {
   const parsed = listCommitteesSchema.safeParse(req.query);
@@ -22,18 +41,22 @@ committeesRouter.get("/", requirePermission("committees.read"), async (req, res)
     { description: { [Op.iLike]: `%${parsed.data.q}%` } }
   ] });
   try {
-    // No formulário semanal, listar apenas comissões onde o utilizador tem associação activa.
-    // A Direcção mantém acesso global; os restantes perfis ficam limitados às suas atribuições.
-    if (req.query.scope === "weekly-update" && !req.auth!.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role))) {
+    // Perfis de comissão só consultam as comissões às quais estão formalmente associados.
+    // O escopo semanal é ainda mais restrito: apenas responsáveis podem lançar actualizações.
+    if (!req.auth!.roles.some(role => globalCommitteeReaders.includes(role))) {
       const participant = await OrganizationParticipant.findOne({
         where: { organizationId: req.auth!.organizationId, membershipId: req.auth!.membershipId, status: "ACTIVE" },
         attributes: ["id"]
       });
       if (!participant) return res.json({ success: true, data: [] });
-      const assignments = await CommitteeMember.findAll({
-        where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE", isLeader: true },
-        attributes: ["committeeId"]
-      });
+      const assignmentWhere: WhereOptions = {
+        organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE",
+        [Op.or]: [
+          ...(req.auth!.roles.includes("COMMITTEE_COORDINATOR") ? [{ isLeader: true }] : []),
+          ...(req.auth!.roles.includes("COMMITTEE_SECRETARY") && req.query.scope !== "weekly-update" ? [{ functionTitle: { [Op.iLike]: "%secret%" } }] : [])
+        ]
+      };
+      const assignments = await CommitteeMember.findAll({ where: assignmentWhere, attributes: ["committeeId"] });
       where.id = { [Op.in]: assignments.map(item => item.get("committeeId") as string) };
     }
     const rows = await Committee.findAll({
@@ -67,6 +90,7 @@ committeesRouter.post("/", requirePermission("committees.manage"), async (req, r
 
 committeesRouter.get("/:id", requirePermission("committees.read"), async (req, res) => {
   try {
+    if (!await canReadCommittee(req, req.params.id)) return res.status(403).json({ success: false, error: { code: "COMMITTEE_ACCESS_DENIED", message: "Não tem acesso a esta comissão." } });
     const committee = await Committee.findOne({
       where: { id: req.params.id, organizationId: req.auth!.organizationId },
       attributes: committeeAttributes,
