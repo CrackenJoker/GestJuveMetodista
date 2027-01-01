@@ -9,7 +9,7 @@ import { addCommitteeMemberSchema, createCommitteeSchema, listCommitteesSchema, 
 export const committeesRouter = Router();
 committeesRouter.use(authenticate);
 
-const committeeAttributes = ["id", "name", "description", "status", "createdAt", "updatedAt"];
+const committeeAttributes = ["id", "name", "description", "committeeTypeCode", "status", "createdAt", "updatedAt"];
 const assignmentAttributes = ["id", "functionTitle", "isLeader", "status", "joinedAt", "leftAt"];
 
 committeesRouter.get("/", requirePermission("committees.read"), async (req, res) => {
@@ -43,7 +43,7 @@ committeesRouter.post("/", requirePermission("committees.manage"), async (req, r
     if (duplicate) return res.status(409).json({ success: false, error: { code: "COMMITTEE_EXISTS", message: "Já existe uma comissão com este nome." } });
     const committee = await Committee.create({
       id: randomUUID(), organizationId: req.auth!.organizationId, name: parsed.data.name,
-      description: parsed.data.description ?? null, status: "ACTIVE", createdBy: req.auth!.userId
+      description: parsed.data.description ?? null, committeeTypeCode: parsed.data.committeeTypeCode ?? null, status: "ACTIVE", createdBy: req.auth!.userId
     });
     return res.status(201).json({ success: true, data: committee });
   } catch {
