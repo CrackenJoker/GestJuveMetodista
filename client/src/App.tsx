@@ -345,7 +345,7 @@ export default function App() {
   const canViewOrganizationProfile = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY"].includes(role));
   const canManageOrganizationProfile = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
   const canViewReports = profile.roles.some(role => ["ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_SECRETARY", "COMMITTEE_COORDINATOR", "PROJECT_COORDINATOR"].includes(role));
-  const canViewMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_SECRETARY", "COMMITTEE_COORDINATOR"].includes(role));
+  const canViewMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_SECRETARY"].includes(role));
   const canViewSecretariat = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY"].includes(role));
   const canViewFinance = profile.roles.some(role => ["DIRECTOR", "TREASURER"].includes(role));
   const canManageMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
