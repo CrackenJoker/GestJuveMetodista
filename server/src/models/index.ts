@@ -48,6 +48,10 @@ export class OrganizationParticipant extends Model {
   declare phone: string | null;
   declare status: string;
   declare joinedAt: Date;
+  declare birthDate: string | null; declare gender: string | null; declare address: string | null; declare locality: string | null;
+  declare membershipCategory: string; declare membershipState: string; declare educationLevel: string | null;
+  declare schoolClass: string | null; declare employmentStatus: string | null; declare profession: string | null;
+  declare membershipNumber: string | null; declare notes: string | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -59,7 +63,19 @@ OrganizationParticipant.init({
   email: { type: DataTypes.STRING(254), allowNull: true },
   phone: { type: DataTypes.STRING(40), allowNull: true },
   status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
-  joinedAt: { type: DataTypes.DATE, allowNull: false, field: "joined_at", defaultValue: DataTypes.NOW }
+  joinedAt: { type: DataTypes.DATE, allowNull: false, field: "joined_at", defaultValue: DataTypes.NOW },
+  birthDate: { type: DataTypes.DATEONLY, allowNull: true, field: "birth_date" },
+  gender: { type: DataTypes.STRING(20), allowNull: true },
+  address: { type: DataTypes.STRING(240), allowNull: true },
+  locality: { type: DataTypes.STRING(120), allowNull: true },
+  membershipCategory: { type: DataTypes.STRING(30), allowNull: false, defaultValue: "EFFECTIVE", field: "membership_category" },
+  membershipState: { type: DataTypes.STRING(30), allowNull: false, defaultValue: "ACTIVE", field: "membership_state" },
+  educationLevel: { type: DataTypes.STRING(80), allowNull: true, field: "education_level" },
+  schoolClass: { type: DataTypes.STRING(100), allowNull: true, field: "school_class" },
+  employmentStatus: { type: DataTypes.STRING(30), allowNull: true, field: "employment_status" },
+  profession: { type: DataTypes.STRING(120), allowNull: true },
+  membershipNumber: { type: DataTypes.STRING(40), allowNull: true, field: "membership_number" },
+  notes: { type: DataTypes.TEXT, allowNull: true }
 }, { sequelize, tableName: "organization_participants", underscored: true, timestamps: true });
 
 
