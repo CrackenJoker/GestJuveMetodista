@@ -51,6 +51,7 @@ async function fetchProfile(accessToken: string): Promise<Profile> {
 }
 
 async function renewSession(current: StoredSession): Promise<StoredSession> {
+  if (!current.refreshToken) throw new Error("Esta sessão precisa de uma nova autenticação.");
   const tokens = await request<{ accessToken: string; refreshToken: string }>("/auth/refresh", {
     method: "POST",
     body: JSON.stringify({ refreshToken: current.refreshToken, organizationSlug: current.organizationSlug })
@@ -133,6 +134,13 @@ export default function App() {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), password, organizationSlug: organizationSlug.trim().toLowerCase() })
       });
+      if (result.mustChangePassword) {
+        setPendingPasswordToken(result.accessToken);
+        setPendingEmail(result.user.email);
+        setTemporaryPassword(password);
+        setPassword("");
+        return;
+      }
       const profile = await fetchProfile(result.accessToken);
       const next: StoredSession = {
         accessToken: result.accessToken,
