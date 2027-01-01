@@ -6,7 +6,7 @@ import { verifyAccessToken } from "./auth.service";
 declare global {
   namespace Express {
     interface Request {
-      auth?: { userId: string; organizationId: string; membershipId: string; roles: string[] };
+      auth?: { userId: string; organizationId: string; membershipId: string; roles: string[]; mustChangePassword?: boolean };
     }
   }
 }
@@ -19,7 +19,11 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
   }
   try {
     const payload = verifyAccessToken(header.slice(7));
-    req.auth = { userId: payload.sub, organizationId: payload.organizationId, membershipId: payload.membershipId, roles: payload.roles ?? [] };
+    req.auth = { userId: payload.sub, organizationId: payload.organizationId, membershipId: payload.membershipId, roles: payload.roles ?? [], mustChangePassword: payload.mustChangePassword ?? false };
+    if (payload.mustChangePassword && !(req.baseUrl.endsWith("/auth") && req.path === "/change-password")) {
+      res.status(403).json({ success: false, error: { code: "PASSWORD_CHANGE_REQUIRED", message: "Altere a palavra-passe temporária para continuar." } });
+      return;
+    }
     next();
   } catch {
     res.status(401).json({ success: false, error: { code: "INVALID_ACCESS_TOKEN", message: "Token inválido ou expirado." } });
