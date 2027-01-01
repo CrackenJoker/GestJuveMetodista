@@ -429,3 +429,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(59, 105, 148
   .reports-table { width:100% !important; font-size:8pt !important; }
   .reports-table th,.reports-table td { white-space:normal !important; padding:5px !important; }
 }
+
+
+/* Cobertura de dados do informe oficial */
+.reports-coverage-list{display:grid;gap:0}
+.reports-coverage-item{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:15px 0;border-bottom:1px solid var(--border-color,#e5e7eb)}
+.reports-coverage-item:last-child{border-bottom:0}
+.reports-coverage-item p{margin:5px 0 0;color:var(--muted-text,#687386);font-size:.88rem;line-height:1.45}
+.coverage-status{flex-shrink:0;border-radius:999px;padding:5px 10px;font-size:.75rem;font-weight:700}
+.coverage-available,.coverage-no_records{background:#e8f4ec;color:#23633b}
+.coverage-missing{background:#fff1e8;color:#9a431b}
+.coverage-pending_validation{background:#fff7dc;color:#805d08}
+@media(max-width:640px){.reports-coverage-item{flex-direction:column;gap:8px}}
