@@ -15,8 +15,8 @@ O documento deve ser preenchido automaticamente com dados estruturados registado
 5. Actividades planeadas, realizadas, adiadas, canceladas e participadas devem ser discriminadas sem confundir planeamento com execução.
 6. Não gerar secções com instruções do tipo «preencher esta secção», espaços em branco artificiais ou dados inventados.
 7. Se uma secção obrigatória depender de um módulo ainda não implementado ou de dados por validar, bloquear a emissão final e indicar exactamente o que falta. A pré-visualização pode mostrar a cobertura dos dados, mas não pode ser apresentada como documento final.
-8. O documento final deve ser gerado como DOCX verdadeiro e PDF, no servidor, com paginação consistente.
-9. A estrutura, cabeçalho institucional, sequência e numeração das secções, tabelas, tipografia, cores, elementos gráficos e assinaturas devem seguir o modelo oficial. Não substituir o modelo por HTML genérico exportado com extensão .doc.
+8. Nesta fase, o único formato de saída do Informe da Direcção será PDF. A prévia de indicadores não pode ser confundida com o documento oficial.
+9. A estrutura, cabeçalho institucional, sequência e numeração das secções, tabelas, tipografia, cores, elementos gráficos e assinaturas devem seguir as orientações do PDF oficial. Não substituir o modelo por HTML genérico nem declarar uma prévia como informe final.
 10. Exportação Excel/CSV não faz parte do relatório do Director; permanece restrita aos perfis Secretário Executivo e Tesouraria, com validação no backend.
 
 ## Estrutura do relatório do Director
