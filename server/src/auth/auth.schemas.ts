@@ -9,3 +9,4 @@ export const refreshSchema = z.object({
   refreshToken: z.string().min(32).max(512),
   organizationSlug: z.string().trim().min(2).max(100).regex(/^[a-z0-9-]+$/)
 });
+export const logoutSchema = z.object({ refreshToken: z.string().min(32).max(512) });
