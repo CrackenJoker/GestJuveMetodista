@@ -136,6 +136,26 @@ UserRole.init({
   revokedAt: { type: DataTypes.DATE, allowNull: true, field: "revoked_at" }
 }, { sequelize, tableName: "user_roles", underscored: true, timestamps: true });
 
+
+export class ExecutiveAppointment extends Model {
+  declare id: string; declare organizationId: string; declare participantId: string;
+  declare positionCode: string; declare positionTitle: string; declare startDate: string;
+  declare endDate: string | null; declare status: string; declare appointedBy: string;
+  declare endedAt: Date | null; declare createdAt: Date; declare updatedAt: Date;
+}
+ExecutiveAppointment.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  participantId: { type: DataTypes.UUID, allowNull: false, field: "participant_id" },
+  positionCode: { type: DataTypes.STRING(40), allowNull: false, field: "position_code" },
+  positionTitle: { type: DataTypes.STRING(120), allowNull: false, field: "position_title" },
+  startDate: { type: DataTypes.DATEONLY, allowNull: false, field: "start_date" },
+  endDate: { type: DataTypes.DATEONLY, allowNull: true, field: "end_date" },
+  status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
+  appointedBy: { type: DataTypes.UUID, allowNull: false, field: "appointed_by" },
+  endedAt: { type: DataTypes.DATE, allowNull: true, field: "ended_at" }
+}, { sequelize, tableName: "executive_appointments", underscored: true, timestamps: true });
+
 export class OrganizationSettings extends Model {
   declare id: string; declare organizationId: string; declare weekStartsOn: number; declare weekEndsOn: number;
   declare timezone: string; declare submissionDeadlineDay: number | null; declare submissionDeadlineTime: string | null;
@@ -172,6 +192,10 @@ export function registerModelAssociations(): void {
   Membership.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
   Organization.hasMany(OrganizationParticipant, { foreignKey: "organizationId", as: "participants" });
   Organization.hasMany(Committee, { foreignKey: "organizationId", as: "committees" });
+  Organization.hasMany(ExecutiveAppointment, { foreignKey: "organizationId", as: "executiveAppointments" });
+  ExecutiveAppointment.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
+  OrganizationParticipant.hasMany(ExecutiveAppointment, { foreignKey: "participantId", as: "executiveAppointments" });
+  ExecutiveAppointment.belongsTo(OrganizationParticipant, { foreignKey: "participantId", as: "participant" });
   Committee.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
   Committee.hasMany(CommitteeMember, { foreignKey: "committeeId", as: "members" });
   CommitteeMember.belongsTo(Committee, { foreignKey: "committeeId", as: "committee" });
