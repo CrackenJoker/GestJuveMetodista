@@ -164,6 +164,8 @@ weeklyUpdatesRouter.post("/:id/submit", requirePermission("weekly_updates.submit
   try {
     const row = await sequelize.models.WeeklyUpdate.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId, createdBy: req.auth!.userId } });
     if (!row) return res.status(404).json({ success: false, error: { code: "WEEKLY_UPDATE_NOT_FOUND", message: "Actualização não encontrada." } });
+    if (!await isResponsibleForSource(req, String(row.get("sourceType")) as "COMMITTEE" | "PROJECT", String(row.get("sourceId"))))
+      return res.status(403).json({ success: false, error: { code: "SOURCE_ACCESS_DENIED", message: "Apenas o responsável actual pode editar esta actualização." } });
     if (!["DRAFT", "RETURNED"].includes(String(row.get("status")))) return res.status(409).json({ success: false, error: { code: "INVALID_TRANSITION", message: "Esta actualização não pode ser submetida neste estado." } });
     const snapshot = row.toJSON();
     await row.update({ status: "SUBMITTED", submittedAt: new Date(), submittedBy: req.auth!.userId, reviewedAt: null, reviewedBy: null, reviewComment: null, submittedSnapshot: snapshot });
