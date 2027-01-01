@@ -83,7 +83,13 @@ export default function App() {
   const [activePage, setActivePage] = useState("overview");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);\n  const [pendingPasswordToken, setPendingPasswordToken] = useState<string | null>(null);\n  const [pendingEmail, setPendingEmail] = useState("");\n  const [temporaryPassword, setTemporaryPassword] = useState("");\n  const [newPassword, setNewPassword] = useState("");\n  const [confirmNewPassword, setConfirmNewPassword] = useState("");\n  const [passwordChanging, setPasswordChanging] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [pendingPasswordToken, setPendingPasswordToken] = useState<string | null>(null);
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [passwordChanging, setPasswordChanging] = useState(false);
 
   useEffect(() => {
     let active = true;
