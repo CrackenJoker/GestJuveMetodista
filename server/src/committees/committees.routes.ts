@@ -97,6 +97,37 @@ committeesRouter.patch("/:id", requirePermission("committees.manage"), async (re
   }
 });
 
+
+committeesRouter.patch("/:id/responsible", requirePermission("committees.manage"), async (req, res) => {
+  const parsed = addCommitteeMemberSchema.pick({ participantId: true, functionTitle: true }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Seleccione um responsável válido." } });
+  try {
+    const committee = await Committee.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
+    if (!committee) return res.status(404).json({ success: false, error: { code: "COMMITTEE_NOT_FOUND", message: "Comissão activa não encontrada." } });
+    const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
+    if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
+    await sequelize.transaction(async transaction => {
+      const current = await CommitteeMember.findOne({ where: { committeeId: committee.id, organizationId: req.auth!.organizationId, isLeader: true, status: "ACTIVE" }, transaction });
+      if (current?.participantId === participant.id) {
+        await current.update({ functionTitle: parsed.data.functionTitle ?? current.functionTitle }, { transaction });
+        return;
+      }
+      if (current) await current.update({ isLeader: false, status: "INACTIVE", leftAt: new Date() }, { transaction });
+      const existing = await CommitteeMember.findOne({ where: { committeeId: committee.id, participantId: participant.id }, transaction });
+      if (existing) await existing.update({ functionTitle: parsed.data.functionTitle ?? existing.functionTitle, isLeader: true, status: "ACTIVE", joinedAt: new Date(), leftAt: null }, { transaction });
+      else await CommitteeMember.create({ id: randomUUID(), organizationId: req.auth!.organizationId, committeeId: committee.id, participantId: participant.id, functionTitle: parsed.data.functionTitle ?? null, isLeader: true, status: "ACTIVE", joinedAt: new Date(), leftAt: null }, { transaction });
+    });
+    const result = await Committee.findByPk(committee.id, {
+      attributes: committeeAttributes,
+      include: [{ model: CommitteeMember, as: "members", attributes: assignmentAttributes, where: { status: "ACTIVE" }, required: false,
+        include: [{ model: OrganizationParticipant, as: "participant", attributes: ["id", "fullName", "email", "phone", "status"] }] }]
+    });
+    return res.json({ success: true, data: result });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "COMMITTEE_RESPONSIBLE_CHANGE_FAILED", message: "Não foi possível alterar o responsável da comissão." } });
+  }
+});
+
 committeesRouter.post("/:id/members", requirePermission("committees.manage"), async (req, res) => {
   const parsed = addCommitteeMemberSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados do membro inválidos.", details: parsed.error.flatten() } });
