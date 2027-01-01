@@ -8,8 +8,8 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     expires_at: { type: DataTypes.DATE, allowNull: false },
     revoked_at: { type: DataTypes.DATE, allowNull: true },
     replaced_by_token_id: { type: DataTypes.UUID, allowNull: true },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
   await queryInterface.addIndex("refresh_tokens", ["user_id", "expires_at"], { name: "ix_refresh_tokens_user_expiry" });
 }
