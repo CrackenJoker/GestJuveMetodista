@@ -924,3 +924,51 @@ label { color: #41536b; font-size: 11px; font-weight: 700; }
   .app-layout.compact-layout .environment-tag { display: none; }
   .app-layout.compact-layout .user-menu-text { display: none; }
 }
+
+
+/* Menu recolhido: manter a navegação acessível através dos ícones. */
+@media (min-width: 721px) {
+  .app-layout.sidebar-hidden .sidebar {
+    display: flex;
+    width: 76px;
+    align-items: center;
+    padding: 20px 9px 16px;
+    overflow-x: hidden;
+  }
+  .app-layout.sidebar-hidden .sidebar-brand {
+    justify-content: center;
+    width: 100%;
+    padding: 0 0 24px;
+  }
+  .app-layout.sidebar-hidden .sidebar-brand > span:last-child,
+  .app-layout.sidebar-hidden .org-text,
+  .app-layout.sidebar-hidden .org-switcher .chevron,
+  .app-layout.sidebar-hidden .nav-caption,
+  .app-layout.sidebar-hidden .nav-item > span:not(.nav-icon),
+  .app-layout.sidebar-hidden .sidebar-bottom {
+    display: none;
+  }
+  .app-layout.sidebar-hidden .org-switcher {
+    justify-content: center;
+    width: 48px;
+    padding: 7px;
+  }
+  .app-layout.sidebar-hidden .side-nav {
+    width: 100%;
+    margin-top: 22px;
+  }
+  .app-layout.sidebar-hidden .nav-item {
+    justify-content: center;
+    width: 100%;
+    min-height: 45px;
+    padding: 0;
+  }
+  .app-layout.sidebar-hidden .nav-icon {
+    width: auto;
+    font-size: 19px;
+  }
+  .app-layout.sidebar-hidden .workspace {
+    width: calc(100% - 76px);
+    margin-left: 76px;
+  }
+}
