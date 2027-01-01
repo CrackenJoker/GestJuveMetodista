@@ -2,7 +2,7 @@ import { Router } from "express";
 import { Op, WhereOptions } from "sequelize";
 import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
-import { OrganizationParticipant, Project, ProjectMember } from "../models";
+import { OrganizationParticipant, Project, ProjectMember, Role, UserRole } from "../models";
 import { sequelize } from "../config/database";
 import { addProjectMemberSchema, createProjectSchema, listProjectsSchema, updateProjectSchema } from "./projects.schemas";
 
@@ -76,6 +76,16 @@ projectsRouter.post("/", requirePermission("projects.manage"), requireRole("DIRE
         participantId: coordinator.id, assignmentRole: "COORDINATOR", status: "ACTIVE",
         joinedAt: new Date(), leftAt: null
       }, { transaction });
+      if (coordinator.membershipId) {
+        const coordinatorRole = await Role.findOne({ where: { code: "PROJECT_COORDINATOR" }, transaction });
+        if (!coordinatorRole) throw new Error("Perfil de coordenador de projecto não encontrado.");
+        const [assignment] = await UserRole.findOrCreate({
+          where: { organizationId: req.auth!.organizationId, membershipId: coordinator.membershipId, roleId: coordinatorRole.id },
+          defaults: { id: randomUUID(), organizationId: req.auth!.organizationId, membershipId: coordinator.membershipId, roleId: coordinatorRole.id, isDirector: false, isActive: true, assignedBy: req.auth!.userId, assignedAt: new Date(), revokedAt: null },
+          transaction
+        });
+        if (!assignment.isActive) await assignment.update({ isActive: true, assignedBy: req.auth!.userId, assignedAt: new Date(), revokedAt: null }, { transaction });
+      }
       return created;
     });
     const result = await Project.findByPk(project.id, {
