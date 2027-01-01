@@ -90,13 +90,14 @@ export async function refresh(rawToken: string, organizationSlug: string) {
       SESSION_UNAVAILABLE: { statusCode: 401, message: "Conta ou organização indisponível." },
       ORGANIZATION_ACCESS_DENIED: { statusCode: 403, message: "Acesso à organização revogado." }
     };
-    const details = errorDetails[outcome.error] ?? {
+    const errorCode = outcome.error ?? "SESSION_UNAVAILABLE";
+    const details = errorDetails[errorCode] ?? {
       statusCode: 401,
       message: "Não foi possível renovar a sessão."
     };
     throw Object.assign(new Error(details.message), {
       statusCode: details.statusCode,
-      code: outcome.error
+      code: errorCode
     });
   }
   return outcome;
