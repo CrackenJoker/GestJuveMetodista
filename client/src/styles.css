@@ -209,3 +209,5 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(59, 105, 148
 .committee-check input { width: 15px; height: 15px; }
 @media (max-width: 760px) { .committee-grid { grid-template-columns: 1fr; } .committee-detail-heading { flex-direction: column; } .committee-detail-actions { justify-content: flex-start; } }
 @media (max-width: 520px) { .committee-filters { flex-direction: column; } .committee-filters input { width: 100%; } .committee-filters select { width: 100%; } .committee-detail { padding: 15px; } .committee-function { display: none; } }
+
+.module-status.available { background: #edf7f0; color: #39815a; }
