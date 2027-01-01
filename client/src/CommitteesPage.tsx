@@ -10,7 +10,7 @@ const committeeTypes = [
 type Participant = { id: string; fullName: string; email: string | null; status: string };
 type Assignment = { id: string; functionTitle: string | null; isLeader: boolean; status: string; joinedAt: string; participant: Participant };
 type CommitteeDetail = Committee & { members: Assignment[] };
-type Props = { accessToken: string; apiUrl: string };
+type Props = { accessToken: string; apiUrl: string; roles: string[] };
 type Envelope<T> = { success: boolean; data?: T; error?: { message?: string } };
 
 async function api<T>(url: string, token: string, init?: RequestInit): Promise<T> {
@@ -20,7 +20,7 @@ async function api<T>(url: string, token: string, init?: RequestInit): Promise<T
   return body.data;
 }
 
-export default function CommitteesPage({ accessToken, apiUrl }: Props) {
+export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   const [items, setItems] = useState<Committee[]>([]);
   const [selected, setSelected] = useState<CommitteeDetail | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -30,13 +30,14 @@ export default function CommitteesPage({ accessToken, apiUrl }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [modal, setModal] = useState<"create" | "edit" | "assign" | null>(null);
+  const [modal, setModal] = useState<"create" | "edit" | "assign" | "responsible" | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [committeeTypeCode, setCommitteeTypeCode] = useState("");
   const [participantId, setParticipantId] = useState("");
   const [functionTitle, setFunctionTitle] = useState("");
   const [isLeader, setIsLeader] = useState(false);
+  const canChangeResponsible = roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -62,6 +63,7 @@ export default function CommitteesPage({ accessToken, apiUrl }: Props) {
   function openCreate() { setSelected(null); setName(""); setDescription(""); setCommitteeTypeCode(""); setError(""); setNotice(""); setModal("create"); }
   function openEdit() { if (!selected) return; setName(selected.name); setDescription(selected.description ?? ""); setCommitteeTypeCode(selected.committeeTypeCode ?? ""); setError(""); setModal("edit"); }
   function openAssign() { setParticipantId(""); setFunctionTitle(""); setIsLeader(false); setError(""); setModal("assign"); }
+  function openResponsible() { setParticipantId(selected?.members.find(member => member.isLeader)?.participant.id ?? ""); setFunctionTitle("Responsável"); setError(""); setModal("responsible"); }
 
   async function saveCommittee(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
@@ -88,6 +90,16 @@ export default function CommitteesPage({ accessToken, apiUrl }: Props) {
       });
       setModal(null); setNotice("Membro associado à comissão."); await loadDetail(selected.id); await load();
     } catch (err) { setError(err instanceof Error ? err.message : "Não foi possível associar o membro."); }
+    finally { setSaving(false); }
+  }
+
+  async function changeResponsible(event: FormEvent) {
+    event.preventDefault(); if (!selected || !participantId) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api<CommitteeDetail>(`${apiUrl}/committees/${selected.id}/responsible`, accessToken, { method: "PATCH", body: JSON.stringify({ participantId, functionTitle: functionTitle || "Responsável" }) });
+      setModal(null); setNotice("Responsável da comissão alterado. O histórico foi preservado."); await loadDetail(selected.id); await load();
+    } catch (err) { setError(err instanceof Error ? err.message : "Não foi possível alterar o responsável."); }
     finally { setSaving(false); }
   }
 
@@ -137,7 +149,7 @@ export default function CommitteesPage({ accessToken, apiUrl }: Props) {
         </button>)}</div>
       }
       {selected && <section className="committee-detail">
-        <div className="committee-detail-heading"><div><span className="eyebrow">DETALHES DA COMISSÃO</span><h2>{selected.name}</h2><p>{selected.description || "Sem descrição."}</p></div><div className="committee-detail-actions"><button type="button" onClick={openEdit}>Editar</button><button type="button" onClick={() => void toggleCommittee()}>{selected.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button><button className="primary-button" type="button" onClick={openAssign} disabled={selected.status !== "ACTIVE"}>+ Associar membro</button></div></div>
+        <div className="committee-detail-heading"><div><span className="eyebrow">DETALHES DA COMISSÃO</span><h2>{selected.name}</h2><p>{selected.description || "Sem descrição."}</p></div><div className="committee-detail-actions"><button type="button" onClick={openEdit}>Editar</button>{canChangeResponsible && <button type="button" onClick={openResponsible}>Alterar responsável</button>}<button type="button" onClick={() => void toggleCommittee()}>{selected.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button><button className="primary-button" type="button" onClick={openAssign} disabled={selected.status !== "ACTIVE"}>+ Associar membro</button></div></div>
         <div className="committee-members-heading"><h3>Composição</h3><span>{selected.members.length} membros activos</span></div>
         {selected.members.length === 0 ? <div className="committee-empty-small">Ainda não existem membros associados a esta comissão.</div> :
           <div className="committee-member-list">{selected.members.map(assignment => <div className="committee-member-row" key={assignment.id}>
@@ -148,8 +160,8 @@ export default function CommitteesPage({ accessToken, apiUrl }: Props) {
       </section>}
       {modal && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null); }}>
         <section className="member-modal" role="dialog" aria-modal="true">
-          <div className="modal-heading"><div><span className="eyebrow">GESTÃO DE COMISSÕES</span><h2>{modal === "assign" ? "Associar membro" : modal === "edit" ? "Editar comissão" : "Nova comissão"}</h2></div><button type="button" className="modal-close" onClick={() => setModal(null)}>×</button></div>
-          {modal === "assign" ? <form onSubmit={assignMember}>
+          <div className="modal-heading"><div><span className="eyebrow">GESTÃO DE COMISSÕES</span><h2>{modal === "responsible" ? "Alterar responsável" : modal === "assign" ? "Associar membro" : modal === "edit" ? "Editar comissão" : "Nova comissão"}</h2></div><button type="button" className="modal-close" onClick={() => setModal(null)}>×</button></div>
+          {modal === "responsible" ? <form onSubmit={changeResponsible}><label htmlFor="committee-new-responsible">Novo responsável *</label><select id="committee-new-responsible" required value={participantId} onChange={e => setParticipantId(e.target.value)}><option value="">Seleccione um membro</option>{participants.map(person => <option key={person.id} value={person.id}>{person.fullName}</option>)}</select><p className="modal-description">A pessoa escolhida passa a ser responsável. O responsável anterior deixa a função, mas o seu registo histórico é mantido.</p>{error && <div className="error-message">{error}</div>}<div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving || !participantId}>{saving ? "A guardar..." : "Confirmar alteração"}</button></div></form> : modal === "assign" ? <form onSubmit={assignMember}>
             <label htmlFor="committee-person">Membro *</label><select id="committee-person" required value={participantId} onChange={e => setParticipantId(e.target.value)}><option value="">Seleccione um membro</option>{availableParticipants.map(person => <option key={person.id} value={person.id}>{person.fullName}</option>)}</select>
             <label htmlFor="committee-function">Função na comissão</label><input id="committee-function" maxLength={100} value={functionTitle} onChange={e => setFunctionTitle(e.target.value)} placeholder="Ex.: Secretário, Tesoureiro..." />
             <label className="committee-check"><input type="checkbox" checked={isLeader} onChange={e => setIsLeader(e.target.checked)} /> Definir como responsável da comissão</label>
