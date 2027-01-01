@@ -119,6 +119,7 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     ALTER TABLE weekly_activities ADD CONSTRAINT ck_weekly_activity_reason
       CHECK (status NOT IN ('POSTPONED','CANCELLED') OR status_reason IS NOT NULL AND length(trim(status_reason)) > 0);
   `);
+  await queryInterface.addConstraint("weekly_activities", { fields: ["organization_id","id"], type: "unique", name: "uq_weekly_activity_org_id" });
   await queryInterface.addIndex("weekly_activities", ["organization_id","weekly_update_id"], { name: "ix_weekly_activities_update" });
   await queryInterface.addIndex("weekly_activities", ["organization_id","status","planned_date"], { name: "ix_weekly_activities_status_date" });
   await queryInterface.createTable("weekly_activity_collaborators", {
