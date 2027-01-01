@@ -35,6 +35,13 @@ export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {\n  
 
   useEffect(() => { void generate(); }, [generate]);
 
+  const exportCsv = () => {
+    if (!report || !canExportSpreadsheet) return;
+    const rows = [["Entidade","Tipo","Actualizações aprovadas","Actividades","Planeadas","Realizadas","Adiadas","Canceladas","Participações"],
+      ...report.bySource.map(item => [item.name,item.sourceType === "COMMITTEE" ? "Comissão" : "Projecto",item.updates,item.activities,item.planned,item.completed,item.postponed,item.cancelled,item.participated])];
+    const csv = "\\uFEFF" + rows.map(row => row.map(value => `"${String(value).replace(/"/g,'""')}"`).join(";")).join("\\r\\n");
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); const link=document.createElement("a"); link.href=url; link.download=`relatorio-gestjuve-${start}-${end}.csv`; link.click(); URL.revokeObjectURL(url);
+  };
   const printPdf = () => { if (report) window.print(); };
   const exportWord = () => {
     if (!report) return;
@@ -50,7 +57,7 @@ export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {\n  
       <div><label htmlFor="report-start">Data inicial</label><input id="report-start" type="date" value={start} max={end} onChange={e => setStart(e.target.value)} /></div>
       <div><label htmlFor="report-end">Data final</label><input id="report-end" type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} /></div>
       <button type="button" className="primary-button" onClick={() => void generate()} disabled={loading}>{loading ? "A gerar..." : "Actualizar relatório"}</button>
-      <button type="button" className="reports-export" onClick={exportWord} disabled={!report}>Exportar Word</button><button type="button" className="reports-export" onClick={printPdf} disabled={!report}>Gerar PDF</button>{canExportSpreadsheet && <button type="button" className="reports-export" disabled={!report}>Exportar Excel/CSV</button>}
+      <button type="button" className="reports-export" onClick={exportWord} disabled={!report}>Exportar Word</button><button type="button" className="reports-export" onClick={printPdf} disabled={!report}>Gerar PDF</button>{canExportSpreadsheet && <button type="button" className="reports-export" onClick={exportCsv} disabled={!report}>Exportar Excel/CSV</button>}
     </section>
     {error && <div className="error-message" role="alert">{error}</div>}
     {loading && !report ? <div className="reports-empty">A preparar os indicadores...</div> : report && <>
