@@ -39,9 +39,7 @@ reportsRouter.get("/export.csv", requirePermission("reports.export"), async (req
     const updateMap = new Map(updateRows.map(row => [row.id, row]));
     const escape = (value: unknown) => {
       const raw = String(value ?? "");
-      // Valores de texto controlados por utilizadores não podem ser interpretados
-      // como fórmulas por Excel/LibreOffice ao abrir o CSV.
-      const safe = /^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+      const safe = /^[\s\u0000-\u001f]*[=+\-@]/.test(raw) ? "'" + raw : raw;
       return '"' + safe.replace(/"/g, '""') + '"';
     };
     const lines = [
