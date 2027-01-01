@@ -24,7 +24,7 @@ async function audit(org:string,user:string,entityType:string,entityId:string,ac
 }
 function csvCell(value:unknown){
  const raw=String(value??"");
- const safe=/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(raw)?"'"+raw:raw;
+ const safe=/^[\s\u0000-\u001f]*[=+\-@]/.test(raw)?"'"+raw:raw;
  return '"'+safe.replace(/"/g,'""')+'"';
 }
 const dateRange=(req:any)=>({from:String(req.query.from||new Date().getFullYear()+"-01-01"),to:String(req.query.to||new Date().toISOString().slice(0,10))});
