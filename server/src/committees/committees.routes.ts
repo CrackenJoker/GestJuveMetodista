@@ -31,7 +31,7 @@ committeesRouter.get("/", requirePermission("committees.read"), async (req, res)
       });
       if (!participant) return res.json({ success: true, data: [] });
       const assignments = await CommitteeMember.findAll({
-        where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" },
+        where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE", isLeader: true },
         attributes: ["committeeId"]
       });
       where.id = { [Op.in]: assignments.map(item => item.get("committeeId") as string) };
