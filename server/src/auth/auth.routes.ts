@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { loginSchema, refreshSchema } from "./auth.schemas";
+import { loginSchema, logoutSchema, refreshSchema } from "./auth.schemas";
 import * as authService from "./auth.service";
 import { authenticate } from "./auth.middleware";
 
@@ -30,7 +30,7 @@ authRouter.post("/refresh", async (req, res) => {
 });
 
 authRouter.post("/logout", async (req, res) => {
-  const parsed = refreshSchema.safeParse(req.body);
+  const parsed = logoutSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Refresh token inválido." } });
   await authService.logout(parsed.data.refreshToken);
   return res.status(200).json({ success: true, data: { message: "Sessão terminada." } });
