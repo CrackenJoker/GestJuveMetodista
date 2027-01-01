@@ -118,3 +118,71 @@ weeklyUpdatesRouter.post("/:id/review", requirePermission("weekly_updates.review
   await row.update({ status: parsed.data.decision, reviewedAt: new Date(), reviewedBy: req.auth!.userId, reviewComment: parsed.data.comment ?? null });
   return res.json({ success: true, data: row });
 });
+
+
+const catalogSchema = z.object({
+  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","STUDIES_PROJECTS","ADOLESCENTS","OTHER"]),
+  code: z.string().trim().min(2).max(80).regex(/^[A-Z0-9_]+$/),
+  name: z.string().trim().min(2).max(140),
+  description: z.string().max(2000).nullable().optional(),
+  activityCategory: z.enum(["WORSHIP","FORMATION","OUTREACH","COMMUNICATION","FRATERNITY","CULTURAL","SPORTS","RECREATION","PROJECT","SOCIAL","ADMINISTRATIVE","OTHER"]),
+  sortOrder: z.number().int().min(0).max(10000).optional()
+});
+
+function directorOnly(req: import("express").Request, res: import("express").Response): boolean {
+  if (req.auth?.roles.includes("DIRECTOR")) return true;
+  res.status(403).json({ success: false, error: { code: "DIRECTOR_REQUIRED", message: "Apenas o Director pode gerir o catálogo de actividades." } });
+  return false;
+}
+
+// Catálogo de sugestões filtrado pelo tipo estatutário da comissão.
+weeklyUpdatesRouter.get("/catalog", requirePermission("weekly_updates.create"), async (req, res) => {
+  const committeeTypeCode = typeof req.query.committeeTypeCode === "string" ? req.query.committeeTypeCode : undefined;
+  const typeSchema = z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","STUDIES_PROJECTS","ADOLESCENTS","OTHER"]);
+  if (committeeTypeCode && !typeSchema.safeParse(committeeTypeCode).success)
+    return res.status(400).json({ success: false, error: { code: "INVALID_COMMITTEE_TYPE", message: "Tipo de comissão inválido." } });
+  try {
+    const where: Record<string, unknown> = { organizationId: req.auth!.organizationId, isActive: true };
+    if (committeeTypeCode) where.committeeTypeCode = committeeTypeCode;
+    const rows = await sequelize.models.ActivityCatalog.findAll({ where, order: [["committeeTypeCode","ASC"],["sortOrder","ASC"],["name","ASC"]] });
+    return res.json({ success: true, data: rows });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "ACTIVITY_CATALOG_LIST_FAILED", message: "Não foi possível carregar o catálogo." } });
+  }
+});
+
+// Criação de actividades locais; as sugestões do sistema nunca são sobrescritas.
+weeklyUpdatesRouter.post("/catalog", requirePermission("weekly_updates.create"), async (req, res) => {
+  if (!directorOnly(req, res)) return;
+  const parsed = catalogSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados do catálogo inválidos.", details: parsed.error.flatten() } });
+  try {
+    const duplicate = await sequelize.models.ActivityCatalog.findOne({ where: {
+      organizationId: req.auth!.organizationId, committeeTypeCode: parsed.data.committeeTypeCode, code: parsed.data.code
+    } });
+    if (duplicate) return res.status(409).json({ success: false, error: { code: "CATALOG_ITEM_EXISTS", message: "Já existe uma actividade com este código para esta comissão." } });
+    const row = await sequelize.models.ActivityCatalog.create({
+      id: randomUUID(), organizationId: req.auth!.organizationId, ...parsed.data,
+      description: parsed.data.description ?? null, formSchema: {}, isSystem: false,
+      isActive: true, sortOrder: parsed.data.sortOrder ?? 100, createdBy: req.auth!.userId
+    });
+    return res.status(201).json({ success: true, data: row });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "ACTIVITY_CATALOG_CREATE_FAILED", message: "Não foi possível criar a actividade no catálogo." } });
+  }
+});
+
+// Activar/desactivar uma sugestão sem apagar o histórico das actividades já registadas.
+weeklyUpdatesRouter.patch("/catalog/:id", requirePermission("weekly_updates.create"), async (req, res) => {
+  if (!directorOnly(req, res)) return;
+  const parsed = z.object({ isActive: z.boolean() }).strict().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Indique se a actividade deve ficar activa." } });
+  try {
+    const row = await sequelize.models.ActivityCatalog.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId } });
+    if (!row) return res.status(404).json({ success: false, error: { code: "CATALOG_ITEM_NOT_FOUND", message: "Actividade do catálogo não encontrada." } });
+    await row.update({ isActive: parsed.data.isActive });
+    return res.json({ success: true, data: row });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "ACTIVITY_CATALOG_UPDATE_FAILED", message: "Não foi possível actualizar a actividade." } });
+  }
+});
