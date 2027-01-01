@@ -98,6 +98,32 @@ export async function up(q: QueryInterface): Promise<void> {
     created_at:{type:DataTypes.DATE,allowNull:false,defaultValue:literal("CURRENT_TIMESTAMP")}
   });
   await q.addIndex("finance_audit_logs",["organization_id","entity_type","entity_id","created_at"],{name:"ix_finance_audit_entity"});
+
+  await q.createTable("finance_statements", {
+    id:{type:DataTypes.UUID,primaryKey:true,defaultValue:literal("gen_random_uuid()")},
+    organization_id:{type:DataTypes.UUID,allowNull:false,references:{model:"organizations",key:"id"},onDelete:"RESTRICT"},
+    period_start:{type:DataTypes.DATEONLY,allowNull:false},
+    period_end:{type:DataTypes.DATEONLY,allowNull:false},
+    introduction:{type:DataTypes.TEXT,allowNull:true},
+    constitution:{type:DataTypes.TEXT,allowNull:true},
+    objectives:{type:DataTypes.TEXT,allowNull:true},
+    work_developed:{type:DataTypes.TEXT,allowNull:true},
+    participations:{type:DataTypes.TEXT,allowNull:true},
+    difficulties:{type:DataTypes.TEXT,allowNull:true},
+    perspectives:{type:DataTypes.TEXT,allowNull:true},
+    financial_state:{type:DataTypes.STRING(30),allowNull:true},
+    characterization:{type:DataTypes.TEXT,allowNull:true},
+    conclusion:{type:DataTypes.TEXT,allowNull:true},
+    status:{type:DataTypes.STRING(20),allowNull:false,defaultValue:"DRAFT"},
+    created_by:{type:DataTypes.UUID,allowNull:false,references:{model:"users",key:"id"},onDelete:"RESTRICT"},
+    submitted_at:{type:DataTypes.DATE,allowNull:true},
+    reviewed_by:{type:DataTypes.UUID,allowNull:true,references:{model:"users",key:"id"},onDelete:"RESTRICT"},
+    reviewed_at:{type:DataTypes.DATE,allowNull:true},
+    created_at:{type:DataTypes.DATE,allowNull:false,defaultValue:literal("CURRENT_TIMESTAMP")},
+    updated_at:{type:DataTypes.DATE,allowNull:false,defaultValue:literal("CURRENT_TIMESTAMP")}
+  });
+  await q.addIndex("finance_statements",["organization_id","period_start","period_end"],{unique:true,name:"uq_finance_statement_period"});
+
   await q.sequelize.query(`
     ALTER TABLE finance_accounts ADD CONSTRAINT ck_finance_account_type CHECK (account_type IN ('CASH','BANK','MOBILE'));
     ALTER TABLE finance_budgets ADD CONSTRAINT ck_finance_budget_status CHECK (status IN ('DRAFT','PENDING','APPROVED','RETURNED'));
@@ -113,6 +139,7 @@ export async function up(q: QueryInterface): Promise<void> {
   `);
 }
 export async function down(q: QueryInterface): Promise<void> {
+  await q.dropTable("finance_statements");
   await q.dropTable("finance_audit_logs");
   await q.dropTable("finance_transactions");
   await q.dropTable("finance_contributions");
