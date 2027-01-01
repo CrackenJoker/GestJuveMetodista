@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { Op } from "sequelize";
+import { Op, QueryTypes } from "sequelize";
 import { z } from "zod";
 import { authenticate, requirePermission } from "../auth/auth.middleware";
 import { Committee, Project } from "../models";
@@ -104,9 +104,15 @@ reportsRouter.get("/", requirePermission("reports.read"), async (req, res) => {
     const executionRate = (totals.completed + totals.participated + totals.cancelled + totals.postponed + totals.planned) > 0
       ? Math.round((totals.completed / (totals.completed + totals.planned + totals.postponed + totals.cancelled)) * 100)
       : 0;
+    const profileRows = await sequelize.query<{ theme: string | null; scripture_reference: string | null; vision: string | null; general_objective: string | null; estimated_youth_count: number | null }>(
+      "SELECT theme, scripture_reference, vision, general_objective, estimated_youth_count FROM organization_report_profiles WHERE organization_id = :organizationId",
+      { replacements: { organizationId }, type: QueryTypes.SELECT }
+    );
+    const institutionalProfile = profileRows[0];
+    const profileComplete = Boolean(institutionalProfile?.theme && institutionalProfile?.scripture_reference && institutionalProfile?.vision && institutionalProfile?.general_objective && institutionalProfile?.estimated_youth_count !== null && institutionalProfile?.estimated_youth_count !== undefined);
     const coverage = [
       { code: "ACTIVITIES", label: "Actividades aprovadas", status: "AVAILABLE", detail: "Consolidadas a partir das actualizações semanais aprovadas." },
-      { code: "ORGANIZATION_PROFILE", label: "Perfil da organização, visão e objectivos", status: "MISSING", detail: "Falta um módulo de perfil institucional e caracterização dos jovens." },
+      { code: "ORGANIZATION_PROFILE", label: "Perfil da organização, visão e objectivos", status: profileComplete ? "AVAILABLE" : "MISSING", detail: profileComplete ? "Perfil institucional registado. Confirme a caracterização geográfica, social, objectivos específicos e metas antes da emissão." : "Preencha tema, texto bíblico, visão, objectivo geral e número de jovens no módulo Perfil institucional." },
       { code: "FUNCTIONAL_ASSESSMENT", label: "Estado geral e funcional da organização", status: "MISSING", detail: "Falta a avaliação estruturada das áreas espiritual, fraternal, recreativa, comunitária, financeira e das relações institucionais." },
       { code: "ROUTINE_SCHEDULE", label: "Dinâmica e calendário regular de trabalho", status: "MISSING", detail: "Falta o registo dos dias, locais, horários e modalidades das actividades regulares." },
       { code: "EVANGELISM", label: "Pessoas evangelizadas e membros reavivados", status: "MISSING", detail: "Faltam indicadores próprios de evangelização e acompanhamento." },
