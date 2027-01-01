@@ -222,8 +222,8 @@ export default function App() {
           <section className="welcome-banner"><div><span className="banner-label">ORGANIZAÇÃO ACTIVA</span><h2>{profile.organization.name}</h2><p>O seu acesso está activo. A partir daqui poderá acompanhar a actividade da organização à medida que os módulos forem disponibilizados.</p></div><div className="banner-emblem">GJ</div></section>
           <div className="section-title"><div><h2>Área de trabalho</h2><p>Os módulos do sistema serão activados por etapas.</p></div></div>
           <div className="module-grid">
-            <article className="module-card"><span className="module-icon blue">♙</span><div><h3>Membros</h3><p>Registo e acompanhamento dos participantes da organização.</p></div><span className="module-status">Em desenvolvimento</span></article>
-            <article className="module-card"><span className="module-icon violet">▤</span><div><h3>Comissões</h3><p>Estrutura, responsáveis e composição das comissões.</p></div><span className="module-status">Em desenvolvimento</span></article>
+            <article className="module-card"><span className="module-icon blue">♙</span><div><h3>Membros</h3><p>Registo e acompanhamento dos participantes da organização.</p></div><span className="module-status available">Disponível</span></article>
+            <article className="module-card"><span className="module-icon violet">▤</span><div><h3>Comissões</h3><p>Estrutura, responsáveis e composição das comissões.</p></div><span className="module-status available">Disponível</span></article>
             <article className="module-card"><span className="module-icon amber">◇</span><div><h3>Projectos</h3><p>Planeamento e acompanhamento de projectos e actividades.</p></div><span className="module-status">Em desenvolvimento</span></article>
             <article className="module-card"><span className="module-icon green">▥</span><div><h3>Relatórios</h3><p>Actualizações semanais, relatórios mensais e semestrais.</p></div><span className="module-status">Em desenvolvimento</span></article>
           </div>
