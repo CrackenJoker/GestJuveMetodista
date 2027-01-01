@@ -41,7 +41,7 @@ npm run bootstrap --workspace server
 npm run dev
 ```
 
-The bootstrap command interactively creates the first organization and its Director. It must be run only after migrations and seed. Do not commit or share the Director password.
+The bootstrap command interactively creates the first organization and its Director. Before running it in PowerShell, set the initial password without displaying it:\n\n```powershell\n$secure = Read-Host "Palavra-passe inicial" -AsSecureString\n$env:BOOTSTRAP_DIRECTOR_PASSWORD = [System.Net.NetworkCredential]::new("", $secure).Password\nnpm run bootstrap --workspace server\nRemove-Item Env:BOOTSTRAP_DIRECTOR_PASSWORD\n```\n\nUse a password with at least 12 characters. The command must run only after migrations and seed. Do not commit or share the password.
 
 The frontend and backend are developed independently in `client/` and `server/`.
 
