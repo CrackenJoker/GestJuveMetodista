@@ -94,10 +94,17 @@ export default function App() {
   const [session, setSession] = useState<StoredSession | null>(null);
   const [hasAssignedProjects, setHasAssignedProjects] = useState(false);
   const [activePage, setActivePage] = useState(readPageFromUrl);
-  const [sidebarHidden, setSidebarHidden] = useState(() => localStorage.getItem("gjm_sidebar_hidden") === "true");
+  const [isCompactLayout, setIsCompactLayout] = useState(() => window.matchMedia("(max-width: 720px)").matches);
+  const [sidebarHidden, setSidebarHidden] = useState(() => window.matchMedia("(max-width: 720px)").matches || localStorage.getItem("gjm_sidebar_hidden") === "true");
   const [theme, setTheme] = useState<"dark" | "light">(() => localStorage.getItem("gjm_theme") === "light" ? "light" : "dark");
   useEffect(() => { localStorage.setItem("gjm_theme", theme); }, [theme]);
   useEffect(() => { localStorage.setItem("gjm_sidebar_hidden", String(sidebarHidden)); }, [sidebarHidden]);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 720px)");
+    const syncLayout = () => { setIsCompactLayout(media.matches); if (media.matches) setSidebarHidden(true); };
+    media.addEventListener("change", syncLayout);
+    return () => media.removeEventListener("change", syncLayout);
+  }, []);
   useEffect(() => {
     const syncPageFromUrl = () => setActivePage(readPageFromUrl());
     window.addEventListener("hashchange", syncPageFromUrl);
@@ -303,14 +310,14 @@ export default function App() {
   const currentPage = visibleNavigation.find(item => item.id === activePage) ?? navigation[0];
 
   return (
-    <main className={`app-layout theme-${theme} ${sidebarHidden ? "sidebar-hidden" : ""}`}>
+    <main className={`app-layout theme-${theme} ${sidebarHidden ? "sidebar-hidden" : ""} ${isCompactLayout ? "compact-layout" : ""}`}>
       <aside className="sidebar">
         <div className="sidebar-brand"><span className="brand-symbol">GJ</span><span>GestJuve<span className="brand-muted">Metodista</span></span></div>
         <div className="org-switcher"><span className="org-avatar">{profile.organization.name.slice(0, 1).toUpperCase()}</span><span className="org-text"><strong>{profile.organization.name}</strong><small>{profile.organization.slug}</small></span><span className="chevron">⌄</span></div>
         <span className="nav-caption">MENU PRINCIPAL</span>
         <nav className="side-nav" aria-label="Menu principal">
           {visibleNavigation.map(item => (
-            <button key={item.id} type="button" className={`nav-item ${activePage === item.id ? "active" : ""}`} disabled={!item.available} onClick={() => { window.location.hash = item.id; setActivePage(item.id); }} title={item.available ? item.label : "Módulo em desenvolvimento"}>
+            <button key={item.id} type="button" className={`nav-item ${activePage === item.id ? "active" : ""}`} disabled={!item.available} onClick={() => { window.location.hash = item.id; setActivePage(item.id); if (isCompactLayout) setSidebarHidden(true); }} title={item.available ? item.label : "Módulo em desenvolvimento"}>
               <span className="nav-icon">{item.icon}</span><span>{item.label}</span>{!item.available && <span className="nav-soon">breve</span>}
             </button>
           ))}
