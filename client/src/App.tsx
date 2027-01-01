@@ -303,7 +303,7 @@ export default function App() {
   const canViewSecretariat = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY"].includes(role));
   const canViewFinance = profile.roles.some(role => ["DIRECTOR", "TREASURER"].includes(role));
   const canManageMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
-  const canViewCommittees = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role));
+  const canViewCommittees = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_COORDINATOR"].includes(role));
   const visibleNavigation = navigation.filter(item =>
     (item.id !== "executive" || canViewExecutive) &&
     (item.id !== "members" || canViewMembers) &&
