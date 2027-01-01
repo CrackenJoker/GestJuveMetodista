@@ -57,6 +57,58 @@ async function isResponsibleForSource(req: import("express").Request, type: "COM
   }));
 }
 
+weeklyUpdatesRouter.get("/dashboard", requirePermission("reports.read"), async (req, res) => {
+  if (!isMonitoringRole(req.auth!.roles)) return res.status(403).json({ success: false, error: { code: "MONITORING_ROLE_REQUIRED", message: "Apenas a Administração e a Direcção podem consultar o painel global." } });
+  try {
+    const organizationId = req.auth!.organizationId;
+    const updates = await sequelize.models.WeeklyUpdate.findAll({ where: { organizationId }, order: [["periodStart", "ASC"]] });
+    const activities = await sequelize.models.WeeklyActivity.findAll({ where: { organizationId } });
+    const committees = await Committee.findAll({ where: { organizationId }, attributes: ["id", "name"] });
+    const projects = await Project.findAll({ where: { organizationId }, attributes: ["id", "name"] });
+    const updateRows = updates.map(row => row.toJSON() as any);
+    const activityRows = activities.map(row => row.toJSON() as any);
+    const count = (rows: any[], status: string) => rows.filter(row => row.status === status).length;
+    const sourceNames = new Map<string, string>();
+    committees.forEach(row => sourceNames.set(String(row.id), String(row.get("name"))));
+    projects.forEach(row => sourceNames.set(String(row.id), String(row.get("name"))));
+    const bySource = new Map<string, { sourceType: string; sourceId: string; name: string; updates: number; activities: number; completed: number; planned: number }>();
+    for (const row of updateRows) {
+      const key = row.sourceType + ":" + row.sourceId;
+      const item = bySource.get(key) ?? { sourceType: row.sourceType, sourceId: row.sourceId, name: sourceNames.get(row.sourceId) ?? "Entidade", updates: 0, activities: 0, completed: 0, planned: 0 };
+      item.updates += 1; bySource.set(key, item);
+    }
+    const updateMap = new Map(updateRows.map(row => [row.id, row]));
+    for (const row of activityRows) {
+      const parent = updateMap.get(row.weeklyUpdateId);
+      if (!parent) continue;
+      const key = parent.sourceType + ":" + parent.sourceId;
+      const item = bySource.get(key) ?? { sourceType: parent.sourceType, sourceId: parent.sourceId, name: sourceNames.get(parent.sourceId) ?? "Entidade", updates: 0, activities: 0, completed: 0, planned: 0 };
+      item.activities += 1;
+      if (row.status === "COMPLETED") item.completed += 1;
+      if (row.status === "PLANNED") item.planned += 1;
+      bySource.set(key, item);
+    }
+    const monthly = new Map<string, { month: string; planned: number; completed: number }>();
+    for (const row of activityRows) {
+      const date = row.actualDate || row.plannedDate;
+      if (!date) continue;
+      const month = String(date).slice(0, 7);
+      const item = monthly.get(month) ?? { month, planned: 0, completed: 0 };
+      if (row.status === "PLANNED") item.planned += 1;
+      if (row.status === "COMPLETED") item.completed += 1;
+      monthly.set(month, item);
+    }
+    return res.json({ success: true, data: {
+      totals: { committees: committees.length, projects: projects.length, updates: updateRows.length, submitted: count(updateRows, "SUBMITTED"), approved: count(updateRows, "APPROVED"), returned: count(updateRows, "RETURNED"), drafts: count(updateRows, "DRAFT"), activities: activityRows.length, planned: count(activityRows, "PLANNED"), completed: count(activityRows, "COMPLETED"), postponed: count(activityRows, "POSTPONED"), cancelled: count(activityRows, "CANCELLED"), participated: count(activityRows, "PARTICIPATED"), lateUpdates: updateRows.filter(row => row.isLate).length },
+      bySource: Array.from(bySource.values()).sort((a, b) => b.activities - a.activities),
+      monthly: Array.from(monthly.values()).sort((a, b) => a.month.localeCompare(b.month)),
+      generatedAt: new Date().toISOString()
+    } });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "DASHBOARD_LOAD_FAILED", message: "Não foi possível carregar os indicadores da organização." } });
+  }
+});
+
 weeklyUpdatesRouter.get("/", requirePermission("weekly_updates.create"), async (req, res) => {
   try {
     const where: Record<string, unknown> = { organizationId: req.auth!.organizationId };
