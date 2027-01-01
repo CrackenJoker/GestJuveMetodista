@@ -8,7 +8,7 @@ import { sequelize } from "../config/database";
 export const weeklyUpdatesRouter = Router();
 weeklyUpdatesRouter.use(authenticate);
 
-const bodySchema = z.object({
+const bodyFields = z.object({
   sourceType: z.enum(["COMMITTEE", "PROJECT"]),
   sourceId: z.string().uuid(),
   periodStart: z.string().date(),
@@ -17,7 +17,16 @@ const bodySchema = z.object({
   results: z.string().trim().min(3).max(5000),
   difficulties: z.string().max(5000).nullable().optional(),
   nextSteps: z.string().max(5000).nullable().optional()
-}).refine(v => v.periodEnd >= v.periodStart, { path: ["periodEnd"], message: "O fim do período deve ser posterior ao início." });
+});
+
+const bodySchema = bodyFields.refine(v => v.periodEnd >= v.periodStart, { path: ["periodEnd"], message: "O fim do período deve ser posterior ao início." });
+
+const updateSchema = z.object({
+  activities: z.string().trim().min(10).max(10000).optional(),
+  results: z.string().trim().min(3).max(5000).optional(),
+  difficulties: z.string().max(5000).nullable().optional(),
+  nextSteps: z.string().max(5000).nullable().optional()
+}).refine(v => Object.keys(v).length > 0, { message: "Indique pelo menos um campo para actualizar." });
 
 async function sourceExists(orgId: string, type: "COMMITTEE" | "PROJECT", id: string) {
   return type === "COMMITTEE"
@@ -67,7 +76,7 @@ weeklyUpdatesRouter.post("/", requirePermission("weekly_updates.create"), async 
 });
 
 weeklyUpdatesRouter.patch("/:id", requirePermission("weekly_updates.create"), async (req, res) => {
-  const parsed = bodySchema.partial().safeParse(req.body);
+  const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados inválidos.", details: parsed.error.flatten() } });
   try {
     const row = await sequelize.models.WeeklyUpdate.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId, createdBy: req.auth!.userId } });
