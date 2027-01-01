@@ -42,7 +42,7 @@ export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props)
   const [nextSteps, setNextSteps] = useState("");
   const [comments, setComments] = useState<Record<string, string>>({});
   const [queue, setQueue] = useState<Update[]>([]);
-  const [view, setView] = useState<View>("create");
+  const [view, setView] = useState<View>(roles.includes("DIRECTOR") ? "review" : "create");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -53,8 +53,12 @@ export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props)
     setLoading(true);
     setError("");
     try {
-      setItems(await api<Update[]>(`${apiUrl}/weekly-updates`, accessToken));
-      if (isDirector) setQueue(await api<Update[]>(`${apiUrl}/weekly-updates/review-queue`, accessToken));
+      if (isDirector) {
+        setItems([]);
+        setQueue(await api<Update[]>(`${apiUrl}/weekly-updates/review-queue`, accessToken));
+      } else {
+        setItems(await api<Update[]>(`${apiUrl}/weekly-updates`, accessToken));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Falha ao carregar.");
     } finally {
@@ -64,12 +68,13 @@ export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props)
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    if (isDirector) { setEntities([]); return; }
     const path = sourceType === "COMMITTEE" ? "committees" : "projects";
     void api<Entity[]>(`${apiUrl}/${path}?scope=weekly-update`, accessToken).then(setEntities).catch(() => setEntities([]));
     setSourceId("");
     setCatalog([]);
     setDraftActivities([]);
-  }, [apiUrl, accessToken, sourceType]);
+  }, [apiUrl, accessToken, sourceType, isDirector]);
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -157,11 +162,9 @@ export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props)
     } catch (e) { setError(e instanceof Error ? e.message : "Falha na revisão."); }
   }
 
-  const tabs: { id: View; label: string; count?: number }[] = [
-    { id: "create", label: "Nova actualização" },
-    { id: "history", label: "Meu histórico", count: items.length },
-    ...(isDirector ? [{ id: "review" as View, label: "Aprovações", count: queue.length }] : [])
-  ];
+  const tabs: { id: View; label: string; count?: number }[] = isDirector
+    ? [{ id: "review", label: "Monitorização e aprovações", count: queue.length }]
+    : [{ id: "create", label: "Nova actualização" }, { id: "history", label: "Meu histórico", count: items.length }];
 
   return <div className="page-content weekly-page">
     <div className="page-heading weekly-heading">
