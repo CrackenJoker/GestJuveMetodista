@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { QueryTypes } from "sequelize";
 import { randomUUID } from "node:crypto";
-import { authenticate, requirePermission } from "../auth/auth.middleware";
+import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { ExecutiveAppointment, OrganizationParticipant, Role, UserRole } from "../models";
 import { sequelize } from "../config/database";
 import { createExecutiveAppointmentSchema } from "./executive.schemas";
@@ -15,7 +15,7 @@ const roleTitles: Record<string, string> = {
   TREASURER: "Tesoureiro"
 };
 
-executiveRouter.get("/", requirePermission("executive.read"), async (req, res) => {
+executiveRouter.get("/", requirePermission("executive.read"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   try {
     const [appointments, directors] = await Promise.all([
       ExecutiveAppointment.findAll({
@@ -40,7 +40,7 @@ executiveRouter.get("/", requirePermission("executive.read"), async (req, res) =
   }
 });
 
-executiveRouter.post("/", requirePermission("executive.manage"), async (req, res) => {
+executiveRouter.post("/", requirePermission("executive.manage"), requireRole("DIRECTOR"), async (req, res) => {
   const parsed = createExecutiveAppointmentSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados da nomeação inválidos.", details: parsed.error.flatten() } });
   try {
@@ -101,7 +101,7 @@ executiveRouter.post("/", requirePermission("executive.manage"), async (req, res
   }
 });
 
-executiveRouter.post("/:id/end", requirePermission("executive.manage"), async (req, res) => {
+executiveRouter.post("/:id/end", requirePermission("executive.manage"), requireRole("DIRECTOR"), async (req, res) => {
   try {
     const appointment = await ExecutiveAppointment.findOne({
       where: { id: req.params.id, organizationId: req.auth!.organizationId, status: "ACTIVE" },
