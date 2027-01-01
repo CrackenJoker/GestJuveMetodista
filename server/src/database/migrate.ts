@@ -3,11 +3,13 @@ import { Umzug, SequelizeStorage } from "umzug";
 import { sequelize } from "../config/database";
 import { up as createCoreIdentity, down as dropCoreIdentity } from "./migrations/001-create-core-identity";
 import { up as createRefreshTokens, down as dropRefreshTokens } from "./migrations/002-create-refresh-tokens";
+import { up as createCommittees, down as dropCommittees } from "./migrations/003-create-committees";
 
 const migrator = new Umzug({
   migrations: [
     { name: "001-create-core-identity", up: async () => createCoreIdentity(sequelize.getQueryInterface()), down: async () => dropCoreIdentity(sequelize.getQueryInterface()) },
-    { name: "002-create-refresh-tokens", up: async () => createRefreshTokens(sequelize.getQueryInterface()), down: async () => dropRefreshTokens(sequelize.getQueryInterface()) }
+    { name: "002-create-refresh-tokens", up: async () => createRefreshTokens(sequelize.getQueryInterface()), down: async () => dropRefreshTokens(sequelize.getQueryInterface()) },
+    { name: "003-create-committees", up: async () => createCommittees(sequelize.getQueryInterface()), down: async () => dropCommittees(sequelize.getQueryInterface()) }
   ],
   context: sequelize.getQueryInterface(),
   storage: new SequelizeStorage({ sequelize }),
