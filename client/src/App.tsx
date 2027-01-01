@@ -210,37 +210,55 @@ export default function App() {
 
   if (!session) {
     return (
-      <main className="auth-layout auth-professional">
+      <main className="auth-layout auth-professional auth-editorial">
         <section className="auth-aside">
-          <div className="aside-brand"><span className="brand-symbol">GJ</span><span>GestJuveMetodista</span></div>
-          <div className="auth-aside-content">
-            <span className="auth-institution-label">IGREJA METODISTA UNIDA</span>
-            <h2>Gestão da Juventude</h2>
-            <p>Plataforma de apoio à organização, acompanhamento e prestação de contas da Direcção Local da Juventude.</p>
-            <div className="auth-aside-rule" />
-            <span className="auth-aside-note">Acesso reservado a utilizadores autorizados.</span>
+          <header className="auth-brand">
+            <span className="brand-symbol">GJ</span>
+            <span><strong>GestJuve</strong><small>METODISTA</small></span>
+          </header>
+
+          <div className="auth-editorial-copy">
+            <span className="auth-institution-label">IGREJA METODISTA UNIDA · ANGOLA</span>
+            <h2>Uma juventude<br /><em>organizada</em>, uma missão<br />em movimento.</h2>
+            <p>Um espaço único para acompanhar pessoas, comissões, projectos e actividades da Direcção Local da Juventude.</p>
           </div>
-          <span className="aside-foot">GestJuveMetodista · Angola</span>
+
+          <div className="auth-product-preview" aria-hidden="true">
+            <div className="preview-topline"><span>GESTJUVE METODISTA</span><i /><i /><i /></div>
+            <div className="preview-content">
+              <div className="preview-heading"><span /><b /><b /></div>
+              <div className="preview-metrics"><i /><i /><i /></div>
+              <div className="preview-chart"><span /><span /><span /><span /><span /><span /><span /></div>
+            </div>
+            <div className="preview-caption">ORGANIZAÇÃO · ACOMPANHAMENTO · TRANSPARÊNCIA</div>
+          </div>
+
+          <footer className="auth-aside-footer"><span>PLATAFORMA INSTITUCIONAL</span><span>LUANDA, ANGOLA</span></footer>
         </section>
+
         <section className="auth-main">
-          <div className="auth-card">
-            <div className="mobile-brand"><span className="brand-symbol">GJ</span> GestJuveMetodista</div>
-            <span className="eyebrow">ÁREA RESERVADA</span>
-            <h1>Iniciar sessão</h1>
-            <p className="auth-description">Aceda com as credenciais da sua conta.</p>
-            <form onSubmit={handleLogin}>
-              <label htmlFor="email">Email</label>
-              <input id="email" type="email" autoComplete="username" placeholder="nome@exemplo.com" value={email} onChange={e => setEmail(e.target.value)} required />
-              <label htmlFor="password">Palavra-passe</label>
-              <input id="password" type="password" autoComplete="current-password" placeholder="Introduza a sua palavra-passe" value={password} onChange={e => setPassword(e.target.value)} required />
-              <label htmlFor="organization">Código da organização</label>
-              <input id="organization" type="text" autoComplete="organization" placeholder="Ex.: jimu-can" value={organizationSlug} onChange={e => setOrganizationSlug(e.target.value)} required />
-              {error && <div className="error-message" role="alert">{error}</div>}
-              <button className="primary-button" type="submit" disabled={loading}>{loading ? <><span className="spinner" /> A validar credenciais...</> : "Entrar"}</button>
-            </form>
-            <div className="auth-security"><span className="secure-dot" /> Acesso protegido · Não partilhe as suas credenciais.</div>
+          <div className="auth-main-inner">
+            <div className="auth-card">
+              <div className="mobile-brand"><span className="brand-symbol">GJ</span><span><strong>GestJuve</strong><small>METODISTA</small></span></div>
+              <div className="auth-form-heading">
+                <span className="auth-step">ACESSO À PLATAFORMA</span>
+                <h1>Bem-vindo de volta.</h1>
+                <p>Introduza os seus dados para entrar no espaço da sua organização.</p>
+              </div>
+              <form onSubmit={handleLogin}>
+                <label htmlFor="email">Endereço de email</label>
+                <input id="email" type="email" autoComplete="username" placeholder="seu.email@exemplo.com" value={email} onChange={e => setEmail(e.target.value)} required />
+                <label htmlFor="password">Palavra-passe</label>
+                <input id="password" type="password" autoComplete="current-password" placeholder="Introduza a sua palavra-passe" value={password} onChange={e => setPassword(e.target.value)} required />
+                <label htmlFor="organization">Código da organização</label>
+                <input id="organization" type="text" autoComplete="organization" placeholder="Ex.: jimu-can" value={organizationSlug} onChange={e => setOrganizationSlug(e.target.value)} required />
+                {error && <div className="error-message" role="alert">{error}</div>}
+                <button className="primary-button" type="submit" disabled={loading}>{loading ? <><span className="spinner" /> A validar credenciais...</> : <>Entrar na plataforma <span aria-hidden="true">→</span></>}</button>
+              </form>
+              <div className="auth-security"><span className="secure-dot" /> Área de acesso reservado a utilizadores autorizados.</div>
+            </div>
+            <footer className="auth-copyright">© {new Date().getFullYear()} Igreja Metodista Unida · Direcção Local da Juventude</footer>
           </div>
-          <span className="auth-copyright">© {new Date().getFullYear()} GestJuveMetodista. Todos os direitos reservados.</span>
         </section>
       </main>
     );
