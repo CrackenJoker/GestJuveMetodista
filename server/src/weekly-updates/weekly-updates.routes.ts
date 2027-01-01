@@ -186,3 +186,128 @@ weeklyUpdatesRouter.patch("/catalog/:id", requirePermission("weekly_updates.crea
     return res.status(500).json({ success: false, error: { code: "ACTIVITY_CATALOG_UPDATE_FAILED", message: "Não foi possível actualizar a actividade." } });
   }
 });
+
+
+const activitySchema = z.object({
+  catalogActivityId: z.string().uuid().nullable().optional(),
+  activityTypeCode: z.string().trim().min(2).max(80).default("OTHER"),
+  activityTypeName: z.string().trim().min(2).max(140).default("Actividade extraordinária"),
+  activityCategory: z.enum(["WORSHIP","FORMATION","OUTREACH","COMMUNICATION","FRATERNITY","CULTURAL","SPORTS","RECREATION","PROJECT","SOCIAL","ADMINISTRATIVE","OTHER"]).default("OTHER"),
+  title: z.string().trim().min(3).max(180),
+  description: z.string().max(5000).nullable().optional(),
+  objective: z.string().max(3000).nullable().optional(),
+  plannedDate: z.string().date().nullable().optional(),
+  actualDate: z.string().date().nullable().optional(),
+  location: z.string().max(180).nullable().optional(),
+  status: z.enum(["PLANNED","COMPLETED","POSTPONED","CANCELLED","PARTICIPATED"]).default("PLANNED"),
+  responsibleParticipantId: z.string().uuid().nullable().optional(),
+  theme: z.string().max(180).nullable().optional(),
+  speaker: z.string().max(180).nullable().optional(),
+  presenters: z.array(z.string().trim().min(1).max(120)).max(20).nullable().optional(),
+  outcomes: z.string().max(5000).nullable().optional(),
+  difficulties: z.string().max(5000).nullable().optional(),
+  nextSteps: z.string().max(5000).nullable().optional(),
+  statusReason: z.string().max(3000).nullable().optional(),
+  externalOrganizer: z.string().max(180).nullable().optional()
+}).superRefine((value, ctx) => {
+  if (value.status === "PLANNED" && !value.plannedDate)
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["plannedDate"], message: "Indique a data prevista." });
+  if (value.status === "COMPLETED" && !value.actualDate)
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["actualDate"], message: "Indique a data de realização." });
+  if (["POSTPONED","CANCELLED"].includes(value.status) && !value.statusReason?.trim())
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["statusReason"], message: "Justifique o adiamento ou cancelamento." });
+  if (value.status === "PARTICIPATED" && !value.externalOrganizer?.trim())
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["externalOrganizer"], message: "Indique a entidade organizadora." });
+  if (value.activityTypeCode === "OTHER" && !value.statusReason?.trim())
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["statusReason"], message: "Justifique a actividade extraordinária." });
+});
+
+async function canEditWeeklyUpdate(update: any, req: import("express").Request): Promise<boolean> {
+  if (!["DRAFT","RETURNED"].includes(String(update.get("status")))) return false;
+  if (update.get("createdBy") === req.auth!.userId) return true;
+  return req.auth!.roles.includes("DIRECTOR");
+}
+
+weeklyUpdatesRouter.get("/:id/activities", requirePermission("weekly_updates.create"), async (req, res) => {
+  try {
+    const update = await sequelize.models.WeeklyUpdate.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId } });
+    if (!update) return res.status(404).json({ success: false, error: { code: "WEEKLY_UPDATE_NOT_FOUND", message: "Actualização semanal não encontrada." } });
+    const rows = await sequelize.models.WeeklyActivity.findAll({ where: { weeklyUpdateId: update.get("id"), organizationId: req.auth!.organizationId }, order: [["plannedDate","ASC"],["createdAt","ASC"]] });
+    return res.json({ success: true, data: rows });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "WEEKLY_ACTIVITIES_LIST_FAILED", message: "Não foi possível carregar as actividades." } });
+  }
+});
+
+weeklyUpdatesRouter.post("/:id/activities", requirePermission("weekly_updates.create"), async (req, res) => {
+  const parsed = activitySchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados da actividade inválidos.", details: parsed.error.flatten() } });
+  try {
+    const update = await sequelize.models.WeeklyUpdate.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId } });
+    if (!update) return res.status(404).json({ success: false, error: { code: "WEEKLY_UPDATE_NOT_FOUND", message: "Actualização semanal não encontrada." } });
+    if (!await canEditWeeklyUpdate(update, req)) return res.status(409).json({ success: false, error: { code: "WEEKLY_UPDATE_LOCKED", message: "Só é possível adicionar actividades a rascunhos ou actualizações devolvidas." } });
+    let activityTypeCode = parsed.data.activityTypeCode;
+    let activityTypeName = parsed.data.activityTypeName;
+    let activityCategory = parsed.data.activityCategory;
+    if (parsed.data.catalogActivityId) {
+      const catalogItem = await sequelize.models.ActivityCatalog.findOne({ where: {
+        id: parsed.data.catalogActivityId, organizationId: req.auth!.organizationId, isActive: true
+      } });
+      if (!catalogItem) return res.status(404).json({ success: false, error: { code: "CATALOG_ITEM_NOT_FOUND", message: "A sugestão seleccionada não existe ou está desactivada." } });
+      activityTypeCode = String(catalogItem.get("code"));
+      activityTypeName = String(catalogItem.get("name"));
+      activityCategory = String(catalogItem.get("activityCategory")) as typeof activityCategory;
+      if (update.get("sourceType") === "COMMITTEE") {
+        const committee = await Committee.findOne({ where: { id: update.get("sourceId"), organizationId: req.auth!.organizationId } });
+        const committeeType = committee?.get("committeeTypeCode");
+        if (committeeType && committeeType !== catalogItem.get("committeeTypeCode"))
+          return res.status(400).json({ success: false, error: { code: "CATALOG_COMMITTEE_TYPE_MISMATCH", message: "Esta actividade não pertence ao tipo desta comissão." } });
+      }
+    }
+    if (parsed.data.responsibleParticipantId) {
+      const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.responsibleParticipantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
+      if (!participant) return res.status(400).json({ success: false, error: { code: "INVALID_RESPONSIBLE", message: "O responsável seleccionado não pertence à organização ou está inactivo." } });
+    }
+    const row = await sequelize.models.WeeklyActivity.create({
+      id: randomUUID(), organizationId: req.auth!.organizationId, weeklyUpdateId: update.get("id"),
+      ...parsed.data, activityTypeCode, activityTypeName, activityCategory,
+      description: parsed.data.description ?? null, objective: parsed.data.objective ?? null,
+      plannedDate: parsed.data.plannedDate ?? null, actualDate: parsed.data.actualDate ?? null,
+      location: parsed.data.location ?? null, responsibleParticipantId: parsed.data.responsibleParticipantId ?? null,
+      theme: parsed.data.theme ?? null, speaker: parsed.data.speaker ?? null, presenters: parsed.data.presenters ?? null,
+      outcomes: parsed.data.outcomes ?? null, difficulties: parsed.data.difficulties ?? null,
+      nextSteps: parsed.data.nextSteps ?? null, statusReason: parsed.data.statusReason ?? null,
+      externalOrganizer: parsed.data.externalOrganizer ?? null, extraData: {}, createdBy: req.auth!.userId
+    });
+    return res.status(201).json({ success: true, data: row });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "WEEKLY_ACTIVITY_CREATE_FAILED", message: "Não foi possível registar a actividade." } });
+  }
+});
+
+weeklyUpdatesRouter.patch("/:id/activities/:activityId", requirePermission("weekly_updates.create"), async (req, res) => {
+  const parsed = activitySchema.partial().safeParse(req.body);
+  if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0)
+    return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Indique dados válidos para actualizar." } });
+  try {
+    const update = await sequelize.models.WeeklyUpdate.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId } });
+    if (!update) return res.status(404).json({ success: false, error: { code: "WEEKLY_UPDATE_NOT_FOUND", message: "Actualização semanal não encontrada." } });
+    if (!await canEditWeeklyUpdate(update, req)) return res.status(409).json({ success: false, error: { code: "WEEKLY_UPDATE_LOCKED", message: "Esta actualização já não pode ser editada." } });
+    const activity = await sequelize.models.WeeklyActivity.findOne({ where: { id: req.params.activityId, weeklyUpdateId: update.get("id"), organizationId: req.auth!.organizationId } });
+    if (!activity) return res.status(404).json({ success: false, error: { code: "WEEKLY_ACTIVITY_NOT_FOUND", message: "Actividade não encontrada." } });
+    const merged = { ...activity.toJSON(), ...parsed.data };
+    const validation = activitySchema.safeParse({
+      ...merged,
+      catalogActivityId: merged.catalogActivityId ?? null,
+      plannedDate: merged.plannedDate ?? null, actualDate: merged.actualDate ?? null,
+      responsibleParticipantId: merged.responsibleParticipantId ?? null,
+      presenters: merged.presenters ?? null, statusReason: merged.statusReason ?? null,
+      externalOrganizer: merged.externalOrganizer ?? null
+    });
+    if (!validation.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "A actividade não cumpre as regras do estado seleccionado.", details: validation.error.flatten() } });
+    await activity.update(parsed.data);
+    return res.json({ success: true, data: activity });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "WEEKLY_ACTIVITY_UPDATE_FAILED", message: "Não foi possível actualizar a actividade." } });
+  }
+});
