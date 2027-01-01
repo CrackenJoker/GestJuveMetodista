@@ -12,7 +12,7 @@ membersRouter.use(authenticate);
 
 const publicFields = ["id", "fullName", "email", "phone", "status", "membershipId", "joinedAt", "createdAt", "updatedAt"];
 
-membersRouter.get("/", requirePermission("members.read"), async (req, res) => {
+membersRouter.get("/", requirePermission("members.read"), requireRole("ADMIN", "DIRECTOR", "SECRETARY"), async (req, res) => {
   const parsed = listParticipantsSchema.safeParse(req.query);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Parâmetros de pesquisa inválidos.", details: parsed.error.flatten() } });
   const { q, status, page, pageSize } = parsed.data;
@@ -123,7 +123,7 @@ membersRouter.post("/:id/account", requireRole("DIRECTOR", "VICE_DIRECTOR"), asy
   }
 });
 
-membersRouter.get("/:id", requirePermission("members.read"), async (req, res) => {
+membersRouter.get("/:id", requirePermission("members.read"), requireRole("ADMIN", "DIRECTOR", "SECRETARY"), async (req, res) => {
   try {
     const member = await OrganizationParticipant.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId }, attributes: publicFields });
     if (!member) return res.status(404).json({ success: false, error: { code: "MEMBER_NOT_FOUND", message: "Membro não encontrado." } });
