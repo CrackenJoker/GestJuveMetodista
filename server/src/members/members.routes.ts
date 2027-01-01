@@ -1,14 +1,16 @@
 import { Router } from "express";
+import bcrypt from "bcryptjs";
 import { Op, WhereOptions } from "sequelize";
 import { randomUUID } from "node:crypto";
-import { authenticate, requirePermission } from "../auth/auth.middleware";
-import { OrganizationParticipant } from "../models";
-import { createParticipantSchema, listParticipantsSchema, updateParticipantSchema } from "./members.schemas";
+import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
+import { Membership, OrganizationParticipant, Role, User, UserRole } from "../models";
+import { sequelize } from "../config/database";
+import { createAccountSchema, createParticipantSchema, listParticipantsSchema, updateParticipantSchema } from "./members.schemas";
 
 export const membersRouter = Router();
 membersRouter.use(authenticate);
 
-const publicFields = ["id", "fullName", "email", "phone", "status", "joinedAt", "createdAt", "updatedAt"];
+const publicFields = ["id", "fullName", "email", "phone", "status", "membershipId", "joinedAt", "createdAt", "updatedAt"];
 
 membersRouter.get("/", requirePermission("members.read"), async (req, res) => {
   const parsed = listParticipantsSchema.safeParse(req.query);
@@ -50,6 +52,48 @@ membersRouter.post("/", requirePermission("members.manage"), async (req, res) =>
     return res.status(201).json({ success: true, data: member });
   } catch {
     return res.status(500).json({ success: false, error: { code: "MEMBER_CREATE_FAILED", message: "Não foi possível registar o membro." } });
+  }
+});
+
+
+membersRouter.post("/:id/account", requireRole("DIRECTOR"), async (req, res) => {
+  const parsed = createAccountSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Indique um email válido e uma palavra-passe temporária com pelo menos 12 caracteres.", details: parsed.error.flatten() } });
+  try {
+    const participant = await OrganizationParticipant.findOne({
+      where: { id: req.params.id, organizationId: req.auth!.organizationId, status: "ACTIVE" }
+    });
+    if (!participant) return res.status(404).json({ success: false, error: { code: "MEMBER_NOT_FOUND", message: "Membro activo não encontrado." } });
+    if (participant.membershipId) return res.status(409).json({ success: false, error: { code: "ACCOUNT_ALREADY_EXISTS", message: "Este membro já possui uma conta de acesso." } });
+    const duplicate = await User.findOne({ where: { email: { [Op.iLike]: parsed.data.email } } });
+    if (duplicate) return res.status(409).json({ success: false, error: { code: "USER_EMAIL_EXISTS", message: "Este email já está associado a uma conta. Utilize outro email." } });
+    const role = await Role.findOne({ where: { code: "COLLABORATOR" } });
+    if (!role) throw new Error("Perfil base de colaborador não encontrado.");
+    const result = await sequelize.transaction(async transaction => {
+      const user = await User.create({
+        id: randomUUID(), fullName: participant.fullName, email: parsed.data.email,
+        passwordHash: await bcrypt.hash(parsed.data.temporaryPassword, 12),
+        status: "ACTIVE", mustChangePassword: true, emailVerifiedAt: null, lastLoginAt: null
+      }, { transaction });
+      const membership = await Membership.create({
+        id: randomUUID(), organizationId: req.auth!.organizationId, userId: user.id,
+        status: "ACTIVE", joinedAt: new Date()
+      }, { transaction });
+      await UserRole.create({
+        id: randomUUID(), organizationId: req.auth!.organizationId, membershipId: membership.id,
+        roleId: role.id, isDirector: false, isActive: true, assignedBy: req.auth!.userId,
+        assignedAt: new Date(), revokedAt: null
+      }, { transaction });
+      await participant.update({ membershipId: membership.id, email: parsed.data.email }, { transaction });
+      return { userId: user.id, membershipId: membership.id, email: user.email, mustChangePassword: true };
+    });
+    return res.status(201).json({ success: true, data: result });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("users_email_key") || message.includes("duplicate key")) {
+      return res.status(409).json({ success: false, error: { code: "USER_EMAIL_EXISTS", message: "Este email já está associado a uma conta." } });
+    }
+    return res.status(500).json({ success: false, error: { code: "ACCOUNT_CREATE_FAILED", message: "Não foi possível criar a conta de acesso." } });
   }
 });
 
