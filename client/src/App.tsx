@@ -3,6 +3,7 @@ import MembersPage from "./MembersPage";
 import CommitteesPage from "./CommitteesPage";
 import ExecutivePage from "./ExecutivePage";
 import ProjectsPage from "./ProjectsPage";
+import WeeklyUpdatesPage from "./WeeklyUpdatesPage";
 
 type Profile = {
   user: { id: string; fullName: string; email: string };
@@ -69,6 +70,7 @@ const navigation = [
   { id: "committees", label: "Comissões", icon: "▤", available: true },
   { id: "executive", label: "Executivo", icon: "♜", available: true },
   { id: "projects", label: "Projectos", icon: "◇", available: true },
+  { id: "weekly", label: "Actualizações semanais", icon: "▦", available: true },
   { id: "reports", label: "Relatórios", icon: "▥", available: false },
   { id: "settings", label: "Definições", icon: "⚙", available: false }
 ];
@@ -223,7 +225,7 @@ export default function App() {
 
       <section className="workspace">
         <header className="topbar"><div className="breadcrumb">GestJuveMetodista <span>/</span> {currentPage.label}</div><div className="topbar-right"><span className="environment-tag"><i /> Desenvolvimento</span><div className="user-menu"><span className="user-avatar">{firstName.slice(0, 1).toUpperCase()}</span><span className="user-menu-text"><strong>{profile.user.fullName}</strong><small>{profile.roles.join(" · ") || "Membro"}</small></span><button type="button" className="logout-button" onClick={handleLogout}>Sair</button></div></div></header>
-        {activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : <div className="page-content">
+        {activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "weekly" ? <WeeklyUpdatesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : <div className="page-content">
           <div className="page-heading"><div><span className="eyebrow">PAINEL DE CONTROLO</span><h1>Bom dia, {firstName}.</h1><p>Bem-vindo ao espaço de gestão da sua organização.</p></div><div className="today-chip">{new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(new Date())}</div></div>
           <section className="welcome-banner"><div><span className="banner-label">ORGANIZAÇÃO ACTIVA</span><h2>{profile.organization.name}</h2><p>O seu acesso está activo. A partir daqui poderá acompanhar a actividade da organização à medida que os módulos forem disponibilizados.</p></div><div className="banner-emblem">GJ</div></section>
           <div className="section-title"><div><h2>Área de trabalho</h2><p>Os módulos do sistema serão activados por etapas.</p></div></div>
