@@ -20,4 +20,38 @@ describe("HTTP foundation", () => {
       error: { code: "NOT_FOUND" }
     });
   });
+
+  it("protects the current-session endpoint", async () => {
+    const response = await request(app).get("/api/v1/auth/me");
+    expect(response.status).toBe(401);
+    expect(response.body).toMatchObject({
+      success: false,
+      error: { code: "AUTHENTICATION_REQUIRED" }
+    });
+  });
+
+  it("rejects malformed login data before accessing the database", async () => {
+    const response = await request(app).post("/api/v1/auth/login").send({
+      email: "not-an-email",
+      password: "",
+      organizationSlug: "JIMU CAN"
+    });
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      success: false,
+      error: { code: "VALIDATION_ERROR" }
+    });
+  });
+
+  it("rejects malformed refresh requests", async () => {
+    const response = await request(app).post("/api/v1/auth/refresh").send({
+      refreshToken: "short",
+      organizationSlug: "jimu-can"
+    });
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      success: false,
+      error: { code: "VALIDATION_ERROR" }
+    });
+  });
 });
