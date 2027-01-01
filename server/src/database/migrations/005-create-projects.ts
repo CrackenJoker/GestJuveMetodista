@@ -35,9 +35,9 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
   await queryInterface.sequelize.query(
     "ALTER TABLE project_members ADD CONSTRAINT fk_project_member_participant_same_org FOREIGN KEY (organization_id, participant_id) REFERENCES organization_participants (organization_id, id) ON DELETE RESTRICT"
   );
-  await queryInterface.addConstraint("project_members", {
-    fields: ["project_id", "participant_id"], type: "unique", name: "uq_project_participant"
-  });
+  await queryInterface.sequelize.query(
+    "CREATE UNIQUE INDEX uq_project_active_participant ON project_members (project_id, participant_id) WHERE status = 'ACTIVE'"
+  );
   await queryInterface.sequelize.query(
     "CREATE UNIQUE INDEX uq_project_single_coordinator ON project_members (project_id) WHERE assignment_role = 'COORDINATOR' AND status = 'ACTIVE'"
   );
