@@ -125,6 +125,7 @@ export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props)
     if (!title || title.length < 3) { setError("Seleccione uma actividade ou indique um título válido."); return; }
     if (activityStatus === "PLANNED" && !plannedDate) { setError("Indique a data prevista da actividade."); return; }
     if (activityStatus === "COMPLETED" && !actualDate) { setError("Indique a data de realização."); return; }
+    if (!selected && !activityReason.trim()) { setError("Justifique a actividade extraordinária."); return; }
     setDraftActivities(current => [...current, {
       catalogActivityId: selected?.id ?? null,
       activityTypeCode: selected?.code ?? "OTHER",
