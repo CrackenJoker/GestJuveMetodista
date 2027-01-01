@@ -13,6 +13,53 @@ const filterSchema = z.object({
   end: z.string().date()
 }).refine(value => value.end >= value.start, { path: ["end"], message: "A data final deve ser igual ou posterior à inicial." });
 
+
+reportsRouter.get("/export.csv", requirePermission("reports.export"), async (req, res) => {
+  const parsed = filterSchema.safeParse({ start: req.query.start, end: req.query.end });
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "INVALID_REPORT_PERIOD", message: "Indique um período válido (start e end)." } });
+  try {
+    const { start, end } = parsed.data;
+    const organizationId = req.auth!.organizationId;
+    const updates = await sequelize.models.WeeklyUpdate.findAll({
+      where: { organizationId, status: "APPROVED", periodStart: { [Op.lte]: end }, periodEnd: { [Op.gte]: start } },
+      order: [["periodStart", "ASC"]]
+    });
+    const updateRows = updates.map(row => row.toJSON() as any);
+    const ids = updateRows.map(row => row.id);
+    const activities = ids.length
+      ? await sequelize.models.WeeklyActivity.findAll({ where: { organizationId, weeklyUpdateId: { [Op.in]: ids } }, order: [["plannedDate", "ASC"]] })
+      : [];
+    const committeeIds = [...new Set(updateRows.filter(row => row.sourceType === "COMMITTEE").map(row => row.sourceId))];
+    const projectIds = [...new Set(updateRows.filter(row => row.sourceType === "PROJECT").map(row => row.sourceId))];
+    const committees = committeeIds.length ? await Committee.findAll({ where: { organizationId, id: { [Op.in]: committeeIds } }, attributes: ["id", "name"] }) : [];
+    const projects = projectIds.length ? await Project.findAll({ where: { organizationId, id: { [Op.in]: projectIds } }, attributes: ["id", "name"] }) : [];
+    const names = new Map<string, string>();
+    committees.forEach(row => names.set(String(row.id), String(row.get("name"))));
+    projects.forEach(row => names.set(String(row.id), String(row.get("name"))));
+    const updateMap = new Map(updateRows.map(row => [row.id, row]));
+    const escape = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const lines = [
+      ["Entidade", "Tipo", "Período inicial", "Período final", "Actividade", "Categoria", "Estado", "Data planeada", "Data realizada", "Tema", "Pregador/Ensinador", "Resultados", "Dificuldades"].map(escape).join(";")
+    ];
+    for (const activityModel of activities) {
+      const activity = activityModel.toJSON() as any;
+      const parent = updateMap.get(activity.weeklyUpdateId);
+      if (!parent) continue;
+      lines.push([
+        names.get(parent.sourceId) ?? "Entidade", parent.sourceType === "COMMITTEE" ? "Comissão" : "Projecto",
+        parent.periodStart, parent.periodEnd, activity.title, activity.activityCategory, activity.status,
+        activity.plannedDate, activity.actualDate, activity.theme, activity.speaker, activity.outcomes, activity.difficulties
+      ].map(escape).join(";"));
+    }
+    const csv = "\uFEFF" + lines.join("\r\n");
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="gestjuve-relatorio-${start}-${end}.csv"`);
+    return res.send(csv);
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "REPORT_EXPORT_FAILED", message: "Não foi possível exportar o relatório." } });
+  }
+});
+
 reportsRouter.get("/", requirePermission("reports.read"), async (req, res) => {
   const parsed = filterSchema.safeParse({ start: req.query.start, end: req.query.end });
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "INVALID_REPORT_PERIOD", message: "Indique um período válido (start e end)." } });
