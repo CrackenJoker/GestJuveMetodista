@@ -7,8 +7,9 @@ import { sequelize } from "../config/database";
 
 export const financeRouter=Router();
 financeRouter.use(authenticate);
-const canRead=requireRole("DIRECTOR","VICE_DIRECTOR","TREASURER");
+const canRead=requireRole("DIRECTOR","TREASURER");
 const canManage=requireRole("DIRECTOR","TREASURER");
+const treasurerOnly=requireRole("TREASURER");
 const directorOnly=requireRole("DIRECTOR");
 const accountSchema=z.object({name:z.string().trim().min(2).max(120),accountType:z.enum(["CASH","BANK","MOBILE"]),openingBalance:z.coerce.number().min(0).max(999999999999),description:z.string().max(500).optional().nullable()});
 const budgetSchema=z.object({fiscalYear:z.coerce.number().int().min(2020).max(2100),title:z.string().trim().min(3).max(160),periodStart:z.string().date(),periodEnd:z.string().date(),notes:z.string().max(5000).optional().nullable(),lines:z.array(z.object({direction:z.enum(["INCOME","EXPENSE"]),category:z.string().trim().min(2).max(100),description:z.string().max(300).optional().nullable(),plannedAmount:z.coerce.number().min(0).max(999999999999)})).min(1).max(100)});
@@ -181,7 +182,7 @@ financeRouter.get("/statement",canRead,async(req,res)=>{
  try{const rows=await select<Row>(`SELECT id,period_start AS "periodStart",period_end AS "periodEnd",introduction,constitution,objectives,work_developed AS "workDeveloped",participations,difficulties,perspectives,financial_state AS "financialState",characterization,conclusion,status,submitted_at AS "submittedAt",reviewed_at AS "reviewedAt" FROM finance_statements WHERE organization_id=:org AND period_start=:from AND period_end=:to LIMIT 1`,{org:req.auth!.organizationId,from,to});return res.json({success:true,data:rows[0]??null});}
  catch{return res.status(500).json({success:false,error:{code:"FINANCE_STATEMENT_FAILED",message:"Não foi possível carregar o texto do relatório."}});}
 });
-financeRouter.post("/statement",canManage,async(req,res)=>{
+financeRouter.post("/statement",treasurerOnly,async(req,res)=>{
  const p=statementSchema.safeParse(req.body);if(!p.success)return res.status(400).json({success:false,error:{code:"VALIDATION_ERROR",message:"Verifique o conteúdo do relatório.",details:p.error.flatten()}});
  const org=req.auth!.organizationId,id=randomUUID(),d=p.data;
  try{
@@ -192,7 +193,7 @@ financeRouter.post("/statement",canManage,async(req,res)=>{
   await audit(org,req.auth!.userId,"STATEMENT",id,"CREATED");return res.status(201).json({success:true,data:{id,status:"DRAFT"}});
  }catch{return res.status(500).json({success:false,error:{code:"FINANCE_STATEMENT_SAVE_FAILED",message:"Não foi possível guardar o relatório."}});}
 });
-financeRouter.patch("/statement/:id/status",async(req,res,next)=>{if(["APPROVE","RETURN"].includes(String(req.body?.action)))return directorOnly(req,res,next);return canManage(req,res,next);},async(req,res)=>{
+financeRouter.patch("/statement/:id/status",async(req,res,next)=>{if(["APPROVE","RETURN"].includes(String(req.body?.action)))return directorOnly(req,res,next);return treasurerOnly(req,res,next);},async(req,res)=>{
  const p=z.object({action:z.enum(["SUBMIT","APPROVE","RETURN"])}).safeParse(req.body);if(!p.success)return res.status(400).json({success:false,error:{code:"INVALID_ACTION",message:"Acção inválida."}});
  const org=req.auth!.organizationId,id=req.params.id;
  try{const rows=await select<Row>("SELECT id,status FROM finance_statements WHERE id=:id AND organization_id=:org",{id,org});if(!rows[0])return res.status(404).json({success:false,error:{code:"STATEMENT_NOT_FOUND",message:"Relatório não encontrado."}});
