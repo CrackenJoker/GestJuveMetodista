@@ -20,7 +20,7 @@ const LOGIN_MAX_ATTEMPTS = 5;
 
 function loginRateLimit(req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) {
   const email = String(req.body?.email ?? "").trim().toLowerCase().slice(0, 254);
-  const key = \`\${req.ip}:\${email}\`;
+  const key = `${req.ip}:${email}`;
   const now = Date.now();
 
   // Limpeza oportunista para impedir crescimento ilimitado da memória.
