@@ -52,6 +52,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   const [functionTitle, setFunctionTitle] = useState("");
   const [isLeader, setIsLeader] = useState(false);
   const canChangeResponsible = roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
+  const canManageStructure = canChangeResponsible;
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -147,7 +148,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
     <div className="page-content committees-page">
       <div className="page-heading">
         <div><span className="eyebrow">ESTRUTURA ORGANIZACIONAL</span><h1>Comissões</h1><p>Organize as comissões, os seus responsáveis e os respectivos membros.</p></div>
-        <button className="primary-button committees-add" type="button" onClick={openCreate}>+ Nova comissão</button>
+        {canManageStructure && <button className="primary-button committees-add" type="button" onClick={openCreate}>+ Nova comissão</button>}
       </div>
       {notice && <div className="success-message" role="status">{notice}</div>}
       {error && !modal && <div className="error-message" role="alert">{error}</div>}
@@ -156,14 +157,14 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
         <select aria-label="Estado da comissão" value={status} onChange={e => setStatus(e.target.value)}><option value="ALL">Todos os estados</option><option value="ACTIVE">Activas</option><option value="INACTIVE">Inactivas</option></select>
       </div>
       {loading ? <div className="committee-empty">A carregar comissões...</div> :
-        items.length === 0 ? <div className="committee-empty"><strong>Nenhuma comissão registada</strong><p>Comece por criar a primeira comissão da organização.</p><button className="primary-button committees-add" onClick={openCreate}>Criar comissão</button></div> :
+        items.length === 0 ? <div className="committee-empty"><strong>Nenhuma comissão registada</strong><p>Comece por criar a primeira comissão da organização.</p>{canManageStructure && <button className="primary-button committees-add" onClick={openCreate}>Criar comissão</button>}</div> :
         <div className="committee-grid">{items.map(item => <button type="button" className={`committee-card ${selected?.id === item.id ? "selected" : ""}`} key={item.id} onClick={() => { setError(""); setNotice(""); void loadDetail(item.id); }}>
           <div className="committee-card-top"><span className="committee-symbol">▤</span><span className={`member-status ${item.status.toLowerCase()}`}>{item.status === "ACTIVE" ? "Activa" : "Inactiva"}</span></div>
           <h2>{item.name}</h2><p>{item.description || "Sem descrição."}</p><div className="committee-card-bottom"><span>{item.activeMemberCount ?? 0} membros activos</span><span>Ver detalhes →</span></div>
         </button>)}</div>
       }
       {selected && <section className="committee-detail">
-        <div className="committee-detail-heading"><div><span className="eyebrow">DETALHES DA COMISSÃO</span><h2>{selected.name}</h2><p>{selected.description || "Sem descrição."}</p></div><div className="committee-detail-actions"><button type="button" onClick={openEdit}>Editar</button>{canChangeResponsible && <button type="button" onClick={openResponsible}>Alterar responsável</button>}<button type="button" onClick={() => void toggleCommittee()}>{selected.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button><button className="primary-button" type="button" onClick={openAssign} disabled={selected.status !== "ACTIVE"}>+ Associar membro</button></div></div>
+        <div className="committee-detail-heading"><div><span className="eyebrow">DETALHES DA COMISSÃO</span><h2>{selected.name}</h2><p>{selected.description || "Sem descrição."}</p></div><div className="committee-detail-actions">{canManageStructure && <><button type="button" onClick={openEdit}>Editar</button><button type="button" onClick={() => void toggleCommittee()}>{selected.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button><button className="primary-button" type="button" onClick={openAssign} disabled={selected.status !== "ACTIVE"}>+ Associar membro</button></>}{canChangeResponsible && <button type="button" onClick={openResponsible}>Alterar responsável</button>}</div></div>
 
         <section className="dashboard-panel committee-mission-panel">
           {(() => {
