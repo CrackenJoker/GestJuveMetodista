@@ -732,3 +732,32 @@ label { color: #41536b; font-size: 11px; font-weight: 700; }
 .theme-dark .settings-hero{border-color:#28516a;background:linear-gradient(115deg,#0d2741,#124766 58%,#0d5963)}.theme-dark .settings-icon{background:#1b3a55;color:#8bd8f0}.theme-dark .theme-option{border-color:#2b3d55;background:#17263a;color:#e0eaf7}.theme-dark .theme-option.selected{border-color:#36a9c6;background:#19344b}.theme-dark .theme-option small,.theme-dark .settings-footnote,.theme-dark .settings-password-form small,.theme-dark .settings-form-actions>span{color:#91a5bf}.theme-dark .settings-password-form label{color:#c0d0e2}.theme-dark .settings-feedback{background:#163c34;color:#a8e8c8}.theme-dark .settings-security-tag{background:#173d36;color:#8de0bb}
 .theme-dark .dashboard-legend span,.theme-dark .dashboard-updated,.theme-dark .dashboard-empty,.theme-dark .page-footer{color:#8da1bb}.theme-dark .dashboard-monthly-chart line{stroke:#2a3b52}.theme-dark .dashboard-monthly-chart text{fill:#91a5bf}.theme-dark .dashboard-source-track{background:#263750}
 @media(max-width:720px){.theme-dark .sidebar{background:#101a2b;border-color:#26364e}.theme-dark .topbar{background:#111d30;border-color:#26364e}}
+
+
+/* Sign-in: institutional, restrained and practical */
+.auth-professional{grid-template-columns:minmax(300px,37%) minmax(0,1fr);min-height:100vh;background:#f4f6f8}
+.auth-professional .auth-aside{position:relative;justify-content:space-between;padding:34px clamp(28px,4vw,58px);background:#14283d}
+.auth-professional .aside-brand{font-size:14px;letter-spacing:-.02em}
+.auth-professional .aside-brand .brand-symbol{width:37px;height:37px;border-radius:8px;background:#e9f0f6;color:#183b58}
+.auth-aside-content{width:100%;max-width:370px;margin:auto 0;padding:70px 0}
+.auth-institution-label{color:#9bb0c2;font-size:9px;font-weight:800;letter-spacing:.13em}
+.auth-aside-content h2{margin:14px 0 13px;color:#f1f5f8;font-family:Manrope,sans-serif;font-size:clamp(27px,3vw,39px);font-weight:700;line-height:1.17;letter-spacing:-.04em}
+.auth-aside-content p{max-width:340px;margin:0;color:#b7c5d1;font-size:12px;line-height:1.8}
+.auth-aside-rule{width:42px;height:3px;margin:27px 0 17px;border-radius:2px;background:#4b9aa5}
+.auth-aside-note{color:#91a5b7;font-size:10px}
+.auth-professional .aside-foot{color:#8296a9;font-size:10px}
+.auth-professional .auth-main{align-items:center;justify-content:center;padding:45px 28px 25px;background:#f4f6f8}
+.auth-professional .auth-card{width:min(100%,405px);padding:36px 38px;border:1px solid #e2e7ec;border-radius:12px;background:#fff;box-shadow:0 12px 34px rgba(25,42,59,.07)}
+.auth-professional .auth-card>.eyebrow{color:#638096;font-size:9px;letter-spacing:.12em}
+.auth-professional .auth-card h1{margin:10px 0 7px;color:#1d3043;font-size:28px;font-weight:750;letter-spacing:-.04em}
+.auth-professional .auth-description{margin:0 0 21px;color:#788696;font-size:11px}
+.auth-professional .auth-card label{margin:15px 0 7px;color:#43566a;font-size:10px;font-weight:700}
+.auth-professional .auth-card input{height:44px;padding:0 12px;border:1px solid #d7dfe7;border-radius:6px;background:#fff;color:#24384b;font-size:11px;transition:border-color .15s,box-shadow .15s}
+.auth-professional .auth-card input:focus{border-color:#397c91;box-shadow:0 0 0 3px rgba(57,124,145,.1)}
+.auth-professional .primary-button{min-height:44px;margin-top:22px;border-radius:6px;background:#1b5268;font-size:11px;font-weight:700}
+.auth-professional .primary-button:hover:not(:disabled){background:#16465a}
+.auth-professional .auth-security{margin-top:19px;padding-top:15px;border-top:1px solid #edf0f3;color:#8995a1;font-size:9px}
+.auth-professional .secure-dot{width:6px;height:6px}
+.auth-professional .auth-copyright{margin-top:24px;color:#9aa5af;font-size:9px;text-align:center}
+@media(max-width:760px){.auth-professional{grid-template-columns:1fr;background:#f4f6f8}.auth-professional .auth-aside{display:none}.auth-professional .auth-main{min-height:100vh;padding:28px 18px}.auth-professional .auth-card{padding:28px 24px}.auth-professional .mobile-brand{display:flex;margin-bottom:32px;color:#1d354c}.auth-professional .mobile-brand .brand-symbol{border-radius:8px;background:#14283d;color:#fff}}
+@media(max-width:390px){.auth-professional .auth-card{padding:25px 19px}.auth-professional .auth-card h1{font-size:25px}}
