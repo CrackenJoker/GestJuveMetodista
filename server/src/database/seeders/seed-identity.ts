@@ -13,15 +13,15 @@ const permissionDefinitions = [
   "organization.read", "organization.manage", "members.read", "members.manage",
   "committees.read", "committees.manage", "projects.read", "projects.manage",
   "weekly_updates.create", "weekly_updates.submit", "weekly_updates.review",
-  "reports.read", "reports.generate", "reports.export", "users.manage", "audit.read", "executive.read", "executive.manage"
+  "reports.read", "reports.generate", "reports.export", "users.manage", "audit.read", "executive.read", "executive.manage", "finance.read", "finance.manage", "finance.approve", "finance.export"
 ] as const;
 
 const rolePermissions: Record<(typeof roleDefinitions)[number][0], readonly string[]> = {
   ADMIN: ["organization.read", "members.read", "committees.read", "projects.read", "reports.read", "audit.read"],
   DIRECTOR: permissionDefinitions.filter(code => !["weekly_updates.create", "weekly_updates.submit"].includes(code)),
-  VICE_DIRECTOR: ["executive.read", "organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read"],
+  VICE_DIRECTOR: ["executive.read", "organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read", "finance.read"],
   SECRETARY: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read", "reports.generate", "reports.export"],
-  TREASURER: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "reports.read", "reports.export"],
+  TREASURER: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "reports.read", "reports.export", "finance.read", "finance.manage", "finance.export"],
   COMMITTEE_SECRETARY: ["members.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
   PROJECT_COORDINATOR: ["projects.read", "projects.manage", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
   COLLABORATOR: ["projects.read", "weekly_updates.create"]
