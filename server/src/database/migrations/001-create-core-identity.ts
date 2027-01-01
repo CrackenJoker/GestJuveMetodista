@@ -74,11 +74,9 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     references: { table: "organization_memberships", fields: ["organization_id", "id"] },
     onDelete: "RESTRICT"
   });
-  await queryInterface.addIndex("organization_participants", ["organization_id", "membership_id"], {
-    unique: true,
-    name: "uq_participant_membership_per_org",
-    where: { membership_id: { [`$ne`]: null } }
-  });
+  await queryInterface.sequelize.query(
+    'CREATE UNIQUE INDEX uq_participant_membership_per_org ON organization_participants (organization_id, membership_id) WHERE membership_id IS NOT NULL'
+  );
 
   await queryInterface.createTable("roles", {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
@@ -140,11 +138,9 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     references: { table: "organization_memberships", fields: ["organization_id", "id"] },
     onDelete: "RESTRICT"
   });
-  await queryInterface.addIndex("user_roles", ["organization_id"], {
-    name: "uq_one_active_director_per_org",
-    unique: true,
-    where: { is_director: true, is_active: true }
-  });
+  await queryInterface.sequelize.query(
+    'CREATE UNIQUE INDEX uq_one_active_director_per_org ON user_roles (organization_id) WHERE is_director = TRUE AND is_active = TRUE'
+  );
   await queryInterface.addIndex("user_roles", ["membership_id", "role_id"], {
     unique: true,
     name: "uq_membership_role"
@@ -164,16 +160,12 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
     updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
   });
-  await queryInterface.addConstraint("organization_settings", {
-    fields: ["week_starts_on"], type: "check",
-    where: { week_starts_on: { [`$between`]: [0, 6] } },
-    name: "ck_week_starts_on_range"
-  });
-  await queryInterface.addConstraint("organization_settings", {
-    fields: ["week_ends_on"], type: "check",
-    where: { week_ends_on: { [`$between`]: [0, 6] } },
-    name: "ck_week_ends_on_range"
-  });
+  await queryInterface.sequelize.query(
+    'ALTER TABLE organization_settings ADD CONSTRAINT ck_week_starts_on_range CHECK (week_starts_on BETWEEN 0 AND 6)'
+  );
+  await queryInterface.sequelize.query(
+    'ALTER TABLE organization_settings ADD CONSTRAINT ck_week_ends_on_range CHECK (week_ends_on BETWEEN 0 AND 6)'
+  );
 }
 
 export async function down(queryInterface: QueryInterface): Promise<void> {
