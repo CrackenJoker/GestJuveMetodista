@@ -28,6 +28,7 @@ function loginRateLimit(req: import("express").Request, res: import("express").R
     for (const [entryKey, value] of loginAttempts) {
       if (value.blockedUntil <= now && now - value.windowStartedAt > LOGIN_WINDOW_MS) loginAttempts.delete(entryKey);
     }
+    while (loginAttempts.size > 10000) loginAttempts.delete(loginAttempts.keys().next().value!);
   }
 
   const current = loginAttempts.get(key);
@@ -39,11 +40,12 @@ function loginRateLimit(req: import("express").Request, res: import("express").R
 
   res.on("finish", () => {
     if (res.statusCode === 401) {
-      const validWindow = current && now - current.windowStartedAt <= LOGIN_WINDOW_MS;
-      const nextCount = validWindow ? current.count + 1 : 1;
+      const latest = loginAttempts.get(key);
+      const validWindow = latest && now - latest.windowStartedAt <= LOGIN_WINDOW_MS;
+      const nextCount = validWindow ? latest.count + 1 : 1;
       loginAttempts.set(key, {
         count: nextCount,
-        windowStartedAt: validWindow ? current.windowStartedAt : now,
+        windowStartedAt: validWindow ? latest.windowStartedAt : now,
         blockedUntil: nextCount >= LOGIN_MAX_ATTEMPTS ? now + LOGIN_BLOCK_MS : 0
       });
     } else if (res.statusCode >= 200 && res.statusCode < 300) {
