@@ -10,6 +10,7 @@ import { projectsRouter } from "./projects/projects.routes";
 import { weeklyUpdatesRouter } from "./weekly-updates/weekly-updates.routes";
 import { reportsRouter } from "./reports/reports.routes";
 import { organizationProfileRouter } from "./organization-profile/organization-profile.routes";
+import { secretariatRouter } from "./secretariat/secretariat.routes";
 import { registerModelAssociations } from "./models";
 
 registerModelAssociations();
@@ -27,4 +28,5 @@ app.use("/api/v1/projects", projectsRouter);
 app.use("/api/v1/weekly-updates", weeklyUpdatesRouter);
 app.use("/api/v1/reports", reportsRouter);
 app.use("/api/v1/organization-profile", organizationProfileRouter);
+app.use("/api/v1/secretariat", secretariatRouter);
 app.use((_req, res) => res.status(404).json({ success: false, error: { code: "NOT_FOUND", message: "Recurso não encontrado." } }));
