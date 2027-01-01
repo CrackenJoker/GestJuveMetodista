@@ -36,7 +36,7 @@ membersRouter.get("/", requirePermission("members.read"), async (req, res) => {
   }
 });
 
-membersRouter.post("/", requirePermission("members.manage"), async (req, res) => {
+membersRouter.post("/", requirePermission("members.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = createParticipantSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados do membro inválidos.", details: parsed.error.flatten() } });
   try {
@@ -133,7 +133,7 @@ membersRouter.get("/:id", requirePermission("members.read"), async (req, res) =>
   }
 });
 
-membersRouter.patch("/:id", requirePermission("members.manage"), async (req, res) => {
+membersRouter.patch("/:id", requirePermission("members.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = updateParticipantSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados de actualização inválidos.", details: parsed.error.flatten() } });
   try {
