@@ -81,6 +81,7 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [organizationSlug, setOrganizationSlug] = useState("jimu-can");
   const [session, setSession] = useState<StoredSession | null>(null);
+  const [hasAssignedProjects, setHasAssignedProjects] = useState(false);
   const [activePage, setActivePage] = useState("overview");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -263,13 +264,37 @@ export default function App() {
     );
   }
 
+  useEffect(() => {
+    let active = true;
+    const roles = session?.profile.roles ?? [];
+    if (!session) {
+      setHasAssignedProjects(false);
+      return;
+    }
+    if (roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role))) {
+      setHasAssignedProjects(true);
+      return;
+    }
+    setHasAssignedProjects(false);
+    request<unknown[]>("/projects", { headers: { Authorization: `Bearer ${session.accessToken}` } })
+      .then(projects => { if (active) setHasAssignedProjects(projects.length > 0); })
+      .catch(() => { if (active) setHasAssignedProjects(false); });
+    return () => { active = false; };
+  }, [session?.accessToken, session?.profile.roles.join(",")]);
+
   const { profile } = session;
   const firstName = profile.user.fullName.trim().split(/\s+/)[0];
   const canViewExecutive = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role));
   const canManageExecutive = profile.roles.includes("DIRECTOR");
   const canViewMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_SECRETARY"].includes(role));
   const canManageMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
-  const visibleNavigation = navigation.filter(item => (item.id !== "executive" || canViewExecutive) && (item.id !== "members" || canViewMembers));
+  const canViewCommittees = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role));
+  const visibleNavigation = navigation.filter(item =>
+    (item.id !== "executive" || canViewExecutive) &&
+    (item.id !== "members" || canViewMembers) &&
+    (item.id !== "committees" || canViewCommittees) &&
+    (item.id !== "projects" || hasAssignedProjects || profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role)))
+  );
   const currentPage = visibleNavigation.find(item => item.id === activePage) ?? navigation[0];
 
   return (
