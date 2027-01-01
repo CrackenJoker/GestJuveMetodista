@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { loginSchema, logoutSchema, refreshSchema } from "./auth.schemas";
+import { changePasswordSchema, loginSchema, logoutSchema, refreshSchema } from "./auth.schemas";
 import * as authService from "./auth.service";
 import { authenticate } from "./auth.middleware";
 
@@ -37,6 +37,23 @@ authRouter.post("/logout", async (req, res) => {
     return res.status(200).json({ success: true, data: { message: "Sessão terminada." } });
   } catch {
     return res.status(500).json({ success: false, error: { code: "LOGOUT_FAILED", message: "Não foi possível terminar a sessão." } });
+  }
+});
+
+
+authRouter.post("/change-password", authenticate, async (req, res) => {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "A nova palavra-passe deve ter pelo menos 12 caracteres.", details: parsed.error.flatten() } });
+  try {
+    const result = await authService.changePassword({
+      userId: req.auth!.userId,
+      organizationId: req.auth!.organizationId,
+      membershipId: req.auth!.membershipId
+    }, parsed.data);
+    return res.status(200).json({ success: true, data: result });
+  } catch (error) {
+    const e = error as Error & { statusCode?: number; code?: string };
+    return res.status(e.statusCode ?? 500).json({ success: false, error: { code: e.code ?? "PASSWORD_CHANGE_FAILED", message: e.statusCode ? e.message : "Não foi possível alterar a palavra-passe." } });
   }
 });
 
