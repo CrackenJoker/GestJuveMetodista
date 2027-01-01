@@ -149,7 +149,7 @@ projectsRouter.post("/:id/members", requirePermission("projects.manage"), async 
     }
     const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
     if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
-    const existing = await ProjectMember.findOne({ where: { projectId: project.id, participantId: participant.id } });
+    const existing = await ProjectMember.findOne({ where: { projectId: project.id, participantId: participant.id, status: "ACTIVE" } });
     if (existing) return res.status(409).json({ success: false, error: { code: "PROJECT_MEMBER_EXISTS", message: "Esta pessoa já tem um registo neste projecto." } });
     const assignment = await ProjectMember.create({
       id: randomUUID(), organizationId: req.auth!.organizationId, projectId: project.id,
