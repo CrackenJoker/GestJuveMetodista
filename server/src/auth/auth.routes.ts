@@ -32,10 +32,24 @@ authRouter.post("/refresh", async (req, res) => {
 authRouter.post("/logout", async (req, res) => {
   const parsed = logoutSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Refresh token inválido." } });
-  await authService.logout(parsed.data.refreshToken);
-  return res.status(200).json({ success: true, data: { message: "Sessão terminada." } });
+  try {
+    await authService.logout(parsed.data.refreshToken);
+    return res.status(200).json({ success: true, data: { message: "Sessão terminada." } });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "LOGOUT_FAILED", message: "Não foi possível terminar a sessão." } });
+  }
 });
 
-authRouter.get("/me", authenticate, (req, res) => {
-  return res.status(200).json({ success: true, data: req.auth });
+authRouter.get("/me", authenticate, async (req, res) => {
+  try {
+    const data = await authService.getCurrentSession({
+      userId: req.auth!.userId,
+      organizationId: req.auth!.organizationId,
+      membershipId: req.auth!.membershipId
+    });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    const e = error as Error & { statusCode?: number; code?: string };
+    return res.status(e.statusCode ?? 500).json({ success: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.statusCode ? e.message : "Não foi possível carregar a sessão." } });
+  }
 });
