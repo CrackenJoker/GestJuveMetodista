@@ -26,7 +26,8 @@ const API_URL = (import.meta as ImportMeta & { env?: { VITE_API_URL?: string } }
 const STORAGE_KEY = "gjm_session";
 const PAGE_IDS = ["overview", "members", "committees", "executive", "projects", "weekly", "reports", "org-profile", "settings"];
 function readPageFromUrl() {
-  const page = window.location.hash.replace(/^#\\/?/, "").trim();
+  const hash = window.location.hash;
+  const page = (hash.startsWith("#/") ? hash.slice(2) : hash.slice(1)).trim();
   return PAGE_IDS.includes(page) ? page : "overview";
 }
 
