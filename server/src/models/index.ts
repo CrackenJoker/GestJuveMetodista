@@ -3,7 +3,7 @@ import { sequelize } from "../config/database";
 
 export class User extends Model {
   declare id: string; declare fullName: string; declare email: string; declare passwordHash: string;
-  declare status: string; declare lastLoginAt: Date | null;
+  declare status: string; declare emailVerifiedAt: Date | null; declare lastLoginAt: Date | null;
 }
 User.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
@@ -11,17 +11,20 @@ User.init({
   email: { type: DataTypes.STRING(254), allowNull: false, unique: true },
   passwordHash: { type: DataTypes.STRING(255), allowNull: false, field: "password_hash" },
   status: { type: DataTypes.STRING(20), allowNull: false },
+  emailVerifiedAt: { type: DataTypes.DATE, allowNull: true, field: "email_verified_at" },
   lastLoginAt: { type: DataTypes.DATE, allowNull: true, field: "last_login_at" }
 }, { sequelize, tableName: "users", underscored: true, timestamps: true });
 
 export class Organization extends Model {
-  declare id: string; declare name: string; declare slug: string; declare status: string;
+  declare id: string; declare name: string; declare slug: string; declare description: string | null; declare status: string; declare timezone: string;
 }
 Organization.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   name: { type: DataTypes.STRING(160), allowNull: false },
   slug: { type: DataTypes.STRING(100), allowNull: false, unique: true },
-  status: { type: DataTypes.STRING(20), allowNull: false }
+  description: { type: DataTypes.TEXT, allowNull: true },
+  status: { type: DataTypes.STRING(20), allowNull: false },
+  timezone: { type: DataTypes.STRING(80), allowNull: false, defaultValue: "Africa/Luanda" }
 }, { sequelize, tableName: "organizations", underscored: true, timestamps: true });
 
 export class Membership extends Model {
@@ -36,12 +39,13 @@ Membership.init({
 }, { sequelize, tableName: "organization_memberships", underscored: true, timestamps: true });
 
 export class Role extends Model {
-  declare id: string; declare code: string; declare name: string;
+  declare id: string; declare code: string; declare name: string; declare description: string | null;
 }
 Role.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   code: { type: DataTypes.STRING(60), allowNull: false, unique: true },
-  name: { type: DataTypes.STRING(100), allowNull: false }
+  name: { type: DataTypes.STRING(100), allowNull: false },
+  description: { type: DataTypes.TEXT, allowNull: true }
 }, { sequelize, tableName: "roles", underscored: true, timestamps: true });
 
 export class Permission extends Model {
@@ -64,7 +68,7 @@ RolePermission.init({
 
 export class UserRole extends Model {
   declare id: string; declare organizationId: string; declare membershipId: string;
-  declare roleId: string; declare isDirector: boolean; declare isActive: boolean; declare assignedAt: Date;
+  declare roleId: string; declare isDirector: boolean; declare isActive: boolean; declare assignedBy: string | null; declare assignedAt: Date; declare revokedAt: Date | null;
 }
 UserRole.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
@@ -73,7 +77,9 @@ UserRole.init({
   roleId: { type: DataTypes.UUID, allowNull: false, field: "role_id" },
   isDirector: { type: DataTypes.BOOLEAN, allowNull: false, field: "is_director" },
   isActive: { type: DataTypes.BOOLEAN, allowNull: false, field: "is_active" },
-  assignedAt: { type: DataTypes.DATE, allowNull: false, field: "assigned_at", defaultValue: DataTypes.NOW }
+  assignedBy: { type: DataTypes.UUID, allowNull: true, field: "assigned_by" },
+  assignedAt: { type: DataTypes.DATE, allowNull: false, field: "assigned_at", defaultValue: DataTypes.NOW },
+  revokedAt: { type: DataTypes.DATE, allowNull: true, field: "revoked_at" }
 }, { sequelize, tableName: "user_roles", underscored: true, timestamps: true });
 
 export class OrganizationSettings extends Model {
