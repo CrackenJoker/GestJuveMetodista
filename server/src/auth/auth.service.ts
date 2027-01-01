@@ -5,21 +5,28 @@ import { Op } from "sequelize";
 import { env } from "../config/env";
 import { Membership, Organization, RefreshToken, Role, User, UserRole } from "../models";
 import type { LoginInput } from "./auth.schemas";
+
 const ACCESS_TTL = "15m";
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+type AuthIdentity = { userId: string; organizationId: string; membershipId: string };
+
 function signAccessToken(payload: { sub: string; organizationId: string; membershipId: string; roles: string[] }): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, { expiresIn: ACCESS_TTL, issuer: "gestjuvemetodista-api", audience: "gestjuvemetodista-client" });
 }
+
 async function issueRefreshToken(userId: string): Promise<string> {
   const raw = randomUUID() + "." + randomUUID();
   await RefreshToken.create({ id: randomUUID(), userId, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + REFRESH_TTL_MS), revokedAt: null, replacedByTokenId: null });
   return raw;
 }
+
 async function getActiveRoles(membershipId: string, organizationId: string): Promise<string[]> {
   const rows = await UserRole.findAll({ where: { membershipId, organizationId, isActive: true }, include: [{ model: Role, as: "role", attributes: ["code"] }] });
   return rows.map((row) => (row.get("role") as Role | undefined)?.code).filter((code): code is string => Boolean(code));
 }
+
 export async function login(input: LoginInput) {
   const user = await User.findOne({ where: { email: input.email.toLowerCase(), status: "ACTIVE" } });
   if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) throw Object.assign(new Error("Credenciais inválidas."), { statusCode: 401, code: "INVALID_CREDENTIALS" });
@@ -32,48 +39,48 @@ export async function login(input: LoginInput) {
   const accessToken = signAccessToken({ sub: user.id, organizationId: organization.id, membershipId: membership.id, roles });
   return { accessToken, refreshToken: await issueRefreshToken(user.id), user: { id: user.id, fullName: user.fullName, email: user.email }, organization: { id: organization.id, name: organization.name, slug: organization.slug }, roles };
 }
+
+export async function getCurrentSession(identity: AuthIdentity) {
+  const [user, organization, membership] = await Promise.all([
+    User.findOne({ where: { id: identity.userId, status: "ACTIVE" }, attributes: ["id", "fullName", "email"] }),
+    Organization.findOne({ where: { id: identity.organizationId, status: "ACTIVE" }, attributes: ["id", "name", "slug", "timezone"] }),
+    Membership.findOne({ where: { id: identity.membershipId, userId: identity.userId, organizationId: identity.organizationId, status: "ACTIVE" } })
+  ]);
+  if (!user || !organization || !membership) {
+    throw Object.assign(new Error("A sessão ou o acesso à organização já não está activo."), { statusCode: 401, code: "SESSION_UNAVAILABLE" });
+  }
+  const roles = await getActiveRoles(membership.id, organization.id);
+  return {
+    user: { id: user.id, fullName: user.fullName, email: user.email },
+    organization: { id: organization.id, name: organization.name, slug: organization.slug, timezone: organization.timezone },
+    roles
+  };
+}
+
 export async function refresh(rawToken: string, organizationSlug: string) {
   const outcome = await RefreshToken.sequelize!.transaction(async (transaction) => {
-    const stored = await RefreshToken.findOne({
-      where: { tokenHash: hashToken(rawToken) },
-      transaction,
-      lock: transaction.LOCK.UPDATE
-    });
+    const stored = await RefreshToken.findOne({ where: { tokenHash: hashToken(rawToken) }, transaction, lock: transaction.LOCK.UPDATE });
     if (!stored) return { error: "INVALID_REFRESH_TOKEN" as const };
     if (stored.revokedAt) {
-      // A revoked token being presented again indicates possible token theft.
-      // Revoke all active sessions for this account as a defensive response.
-      await RefreshToken.update(
-        { revokedAt: new Date() },
-        { where: { userId: stored.userId, revokedAt: { [Op.is]: null } }, transaction }
-      );
+      await RefreshToken.update({ revokedAt: new Date() }, { where: { userId: stored.userId, revokedAt: { [Op.is]: null } }, transaction });
       return { error: "REFRESH_TOKEN_REUSE" as const };
     }
     if (stored.expiresAt.getTime() <= Date.now()) {
       await stored.update({ revokedAt: new Date() }, { transaction });
       return { error: "REFRESH_TOKEN_EXPIRED" as const };
     }
-
     const user = await User.findOne({ where: { id: stored.userId, status: "ACTIVE" }, transaction });
     const organization = await Organization.findOne({ where: { slug: organizationSlug, status: "ACTIVE" }, transaction });
     if (!user || !organization) return { error: "SESSION_UNAVAILABLE" as const };
-    const membership = await Membership.findOne({
-      where: { userId: user.id, organizationId: organization.id, status: "ACTIVE" },
-      transaction
-    });
+    const membership = await Membership.findOne({ where: { userId: user.id, organizationId: organization.id, status: "ACTIVE" }, transaction });
     if (!membership) return { error: "ORGANIZATION_ACCESS_DENIED" as const };
-
     const roles = await getActiveRoles(membership.id, organization.id);
     const newRaw = randomUUID() + "." + randomUUID();
     const replacementId = randomUUID();
     await stored.update({ revokedAt: new Date(), replacedByTokenId: replacementId }, { transaction });
     await RefreshToken.create({
-      id: replacementId,
-      userId: user.id,
-      tokenHash: hashToken(newRaw),
-      expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
-      revokedAt: null,
-      replacedByTokenId: null
+      id: replacementId, userId: user.id, tokenHash: hashToken(newRaw),
+      expiresAt: new Date(Date.now() + REFRESH_TTL_MS), revokedAt: null, replacedByTokenId: null
     }, { transaction });
     return {
       accessToken: signAccessToken({ sub: user.id, organizationId: organization.id, membershipId: membership.id, roles }),
@@ -91,20 +98,16 @@ export async function refresh(rawToken: string, organizationSlug: string) {
       ORGANIZATION_ACCESS_DENIED: { statusCode: 403, message: "Acesso à organização revogado." }
     };
     const errorCode = outcome.error ?? "SESSION_UNAVAILABLE";
-    const details = errorDetails[errorCode] ?? {
-      statusCode: 401,
-      message: "Não foi possível renovar a sessão."
-    };
-    throw Object.assign(new Error(details.message), {
-      statusCode: details.statusCode,
-      code: errorCode
-    });
+    const details = errorDetails[errorCode] ?? { statusCode: 401, message: "Não foi possível renovar a sessão." };
+    throw Object.assign(new Error(details.message), { statusCode: details.statusCode, code: errorCode });
   }
   return outcome;
 }
+
 export async function logout(rawToken: string): Promise<void> {
   await RefreshToken.update({ revokedAt: new Date() }, { where: { tokenHash: hashToken(rawToken), revokedAt: { [Op.is]: null } } });
 }
+
 export function verifyAccessToken(token: string) {
   return jwt.verify(token, env.JWT_ACCESS_SECRET, { issuer: "gestjuvemetodista-api", audience: "gestjuvemetodista-client" }) as jwt.JwtPayload & { sub: string; organizationId: string; membershipId: string; roles: string[] };
 }
