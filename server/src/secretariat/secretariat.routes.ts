@@ -79,6 +79,8 @@ secretariatRouter.post("/members", canWrite, async (req,res) => {
     const data=parsed.data;
     if(data.membershipNumber && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,membershipNumber:data.membershipNumber}}))
       return res.status(409).json({success:false,error:{code:"MEMBERSHIP_NUMBER_EXISTS",message:"Este número de membro já está atribuído."}});
+    if(data.email && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,email:{[Op.iLike]:data.email}}}))
+      return res.status(409).json({success:false,error:{code:"MEMBER_EMAIL_EXISTS",message:"Já existe um membro com este email nesta organização."}});
     const member=await sequelize.transaction(async transaction=>{
       const created=await OrganizationParticipant.create({...data,id:randomUUID(),organizationId:req.auth!.organizationId,membershipId:null,fullName:data.fullName,email:data.email??null,phone:data.phone??null,status:"ACTIVE",joinedAt:data.joinedAt?new Date(data.joinedAt):new Date()},{transaction});
       await sequelize.query("INSERT INTO secretariat_audit_logs (id,organization_id,participant_id,actor_user_id,action,changed_fields,created_at) VALUES (:id,:org,:participant,:actor,'CREATE',CAST(:fields AS jsonb),CURRENT_TIMESTAMP)",{replacements:{id:randomUUID(),org:req.auth!.organizationId,participant:created.id,actor:req.auth!.userId,fields:JSON.stringify(Object.keys(data))},transaction});
@@ -97,6 +99,8 @@ secretariatRouter.patch("/members/:id", canWrite, async (req,res) => {
     const data=parsed.data as any;
     if(data.membershipNumber && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,id:{[Op.ne]:member.id},membershipNumber:data.membershipNumber}}))
       return res.status(409).json({success:false,error:{code:"MEMBERSHIP_NUMBER_EXISTS",message:"Este número de membro já está atribuído."}});
+    if(data.email && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,id:{[Op.ne]:member.id},email:{[Op.iLike]:data.email}}}))
+      return res.status(409).json({success:false,error:{code:"MEMBER_EMAIL_EXISTS",message:"Já existe outro membro com este email nesta organização."}});
     await sequelize.transaction(async transaction=>{
       await member.update(data,{transaction});
       await sequelize.query("INSERT INTO secretariat_audit_logs (id,organization_id,participant_id,actor_user_id,action,changed_fields,created_at) VALUES (:id,:org,:participant,:actor,'UPDATE',CAST(:fields AS jsonb),CURRENT_TIMESTAMP)",{replacements:{id:randomUUID(),org:req.auth!.organizationId,participant:member.id,actor:req.auth!.userId,fields:JSON.stringify(Object.keys(data))},transaction});
