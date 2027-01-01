@@ -28,7 +28,7 @@ async function getActiveRoles(membershipId: string, organizationId: string): Pro
 }
 
 export async function login(input: LoginInput) {
-  const user = await User.findOne({ where: { email: input.email.toLowerCase(), status: "ACTIVE" } });
+  const user = await User.findOne({ where: { email: { [Op.iLike]: input.email.trim() }, status: "ACTIVE" } });
   if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) throw Object.assign(new Error("Credenciais inválidas."), { statusCode: 401, code: "INVALID_CREDENTIALS" });
   const organization = await Organization.findOne({ where: { slug: input.organizationSlug, status: "ACTIVE" } });
   if (!organization) throw Object.assign(new Error("Organização não encontrada ou inactiva."), { statusCode: 403, code: "ORGANIZATION_ACCESS_DENIED" });
