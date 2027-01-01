@@ -22,7 +22,7 @@ const profileSchema = z.object({
 });
 
 type ProfileRow = Record<string, unknown>;
-organizationProfileRouter.get("/", requirePermission("organization.read"), async (req, res) => {
+organizationProfileRouter.get("/", requirePermission("organization.read"), requireRole("ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY"), async (req, res) => {
   try {
     const rows = await sequelize.query<ProfileRow>(
       "SELECT theme, scripture_reference AS \"scriptureReference\", vision, general_objective AS \"generalObjective\", specific_objectives AS \"specificObjectives\", goals, geographic_distribution AS \"geographicDistribution\", social_profile AS \"socialProfile\", estimated_youth_count AS \"estimatedYouthCount\", assembly_name AS \"assemblyName\", updated_at AS \"updatedAt\" FROM organization_report_profiles WHERE organization_id = :organizationId",
