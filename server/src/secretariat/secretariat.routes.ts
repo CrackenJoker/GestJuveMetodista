@@ -40,7 +40,6 @@ secretariatRouter.get("/stats", canRead, async (req,res) => {
     const rows = await OrganizationParticipant.findAll({ where:{organizationId:req.auth!.organizationId}, attributes:["id","status","birthDate","gender","locality","membershipCategory","membershipState","educationLevel","schoolClass","employmentStatus"] });
     const active = rows.filter(r => r.get("status")==="ACTIVE" && r.get("membershipState")==="ACTIVE");
     const ageGroups: Record<string,number> = {"Até 14":0,"15–17":0,"18–24":0,"25–30":0,"31+":0,"Sem data":0};
-    const count = (key:string, value:string) => { key = value || "Não informado"; return (key in counts[key] ? counts[key][key] : 0); };
     const group = (field:string) => rows.reduce((acc:any,r)=>{ const k=String(r.get(field)||"Não informado"); acc[k]=(acc[k]||0)+1; return acc; },{});
     const now = new Date();
     for (const r of rows) {
