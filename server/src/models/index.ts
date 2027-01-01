@@ -61,6 +61,37 @@ OrganizationParticipant.init({
   joinedAt: { type: DataTypes.DATE, allowNull: false, field: "joined_at", defaultValue: DataTypes.NOW }
 }, { sequelize, tableName: "organization_participants", underscored: true, timestamps: true });
 
+
+export class Committee extends Model {
+  declare id: string; declare organizationId: string; declare name: string; declare description: string | null;
+  declare status: string; declare createdBy: string; declare createdAt: Date; declare updatedAt: Date;
+}
+Committee.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  name: { type: DataTypes.STRING(140), allowNull: false },
+  description: { type: DataTypes.TEXT, allowNull: true },
+  status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
+  createdBy: { type: DataTypes.UUID, allowNull: false, field: "created_by" }
+}, { sequelize, tableName: "committees", underscored: true, timestamps: true });
+
+export class CommitteeMember extends Model {
+  declare id: string; declare organizationId: string; declare committeeId: string; declare participantId: string;
+  declare functionTitle: string | null; declare isLeader: boolean; declare status: string; declare joinedAt: Date;
+  declare leftAt: Date | null; declare createdAt: Date; declare updatedAt: Date;
+}
+CommitteeMember.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  committeeId: { type: DataTypes.UUID, allowNull: false, field: "committee_id" },
+  participantId: { type: DataTypes.UUID, allowNull: false, field: "participant_id" },
+  functionTitle: { type: DataTypes.STRING(100), allowNull: true, field: "function_title" },
+  isLeader: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: "is_leader" },
+  status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
+  joinedAt: { type: DataTypes.DATE, allowNull: false, field: "joined_at", defaultValue: DataTypes.NOW },
+  leftAt: { type: DataTypes.DATE, allowNull: true, field: "left_at" }
+}, { sequelize, tableName: "committee_members", underscored: true, timestamps: true });
+
 export class Role extends Model {
   declare id: string; declare code: string; declare name: string; declare description: string | null;
 }
@@ -140,6 +171,12 @@ export function registerModelAssociations(): void {
   Organization.hasMany(Membership, { foreignKey: "organizationId", as: "memberships" });
   Membership.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
   Organization.hasMany(OrganizationParticipant, { foreignKey: "organizationId", as: "participants" });
+  Organization.hasMany(Committee, { foreignKey: "organizationId", as: "committees" });
+  Committee.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
+  Committee.hasMany(CommitteeMember, { foreignKey: "committeeId", as: "members" });
+  CommitteeMember.belongsTo(Committee, { foreignKey: "committeeId", as: "committee" });
+  OrganizationParticipant.hasMany(CommitteeMember, { foreignKey: "participantId", as: "committeeAssignments" });
+  CommitteeMember.belongsTo(OrganizationParticipant, { foreignKey: "participantId", as: "participant" });
   OrganizationParticipant.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
   OrganizationParticipant.belongsTo(Membership, { foreignKey: "membershipId", as: "membership" });
   Membership.hasOne(OrganizationParticipant, { foreignKey: "membershipId", as: "participant" });
