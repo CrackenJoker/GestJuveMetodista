@@ -10,7 +10,8 @@ type Report = {
 };
 type Envelope<T> = { success: boolean; data?: T; error?: { message?: string } };
 
-export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {\n  const canExportSpreadsheet = roles.some(role => ["SECRETARY", "TREASURER"].includes(role));
+export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {
+  const canExportSpreadsheet = roles.some(role => ["SECRETARY", "TREASURER"].includes(role));
   const today = new Date();
   const [start, setStart] = useState(`${today.getFullYear()}-01-01`);
   const [end, setEnd] = useState(today.toISOString().slice(0, 10));
