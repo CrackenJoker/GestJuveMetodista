@@ -222,6 +222,7 @@ export default function App() {
       const profile = await fetchProfile(tokens.accessToken);
       const next: StoredSession = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, organizationSlug: tokens.organization.slug, profile };
       saveSession(next); setSession(next); setPendingPasswordToken(null);
+      if (!window.location.hash) setActivePage(landingPageForRoles(profile.roles));
       setTemporaryPassword(""); setNewPassword(""); setConfirmNewPassword("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível alterar a palavra-passe.");
@@ -350,6 +351,7 @@ export default function App() {
   const canManageMembers = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
   const canViewCommittees = profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER", "COMMITTEE_COORDINATOR"].includes(role));
   const visibleNavigation = navigation.filter(item =>
+    (item.id !== "vice-dashboard" || profile.roles.includes("VICE_DIRECTOR")) &&
     (item.id !== "executive" || canViewExecutive) &&
     (item.id !== "members" || canViewMembers) &&
     (item.id !== "committees" || canViewCommittees) &&
@@ -360,7 +362,7 @@ export default function App() {
     (item.id !== "finance" || canViewFinance) &&
     (item.id !== "weekly" || !profile.roles.some(role => ["ADMIN", "VICE_DIRECTOR"].includes(role)))
   );
-  const currentPage = visibleNavigation.find(item => item.id === activePage) ?? navigation[0];
+  const currentPage = visibleNavigation.find(item => item.id === activePage) ?? navigation.find(item => item.id === "overview")!;
 
   return (
     <main className={`app-layout theme-${theme} ${sidebarHidden ? "sidebar-hidden" : ""} ${isCompactLayout ? "compact-layout" : ""}`}>
