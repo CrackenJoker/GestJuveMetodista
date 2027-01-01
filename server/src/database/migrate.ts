@@ -7,6 +7,7 @@ import { up as createCommittees, down as dropCommittees } from "./migrations/003
 import { up as createExecutive, down as dropExecutive } from "./migrations/004-create-executive";
 import { up as createProjects, down as dropProjects } from "./migrations/005-create-projects";
 import { up as createWeeklyUpdates, down as dropWeeklyUpdates } from "./migrations/006-create-weekly-updates";
+import { up as addForcedPasswordChange, down as removeForcedPasswordChange } from "./migrations/007-add-forced-password-change";
 
 const migrator = new Umzug({
   migrations: [
@@ -15,7 +16,8 @@ const migrator = new Umzug({
     { name: "003-create-committees", up: async () => createCommittees(sequelize.getQueryInterface()), down: async () => dropCommittees(sequelize.getQueryInterface()) },
     { name: "004-create-executive", up: async () => createExecutive(sequelize.getQueryInterface()), down: async () => dropExecutive(sequelize.getQueryInterface()) },
     { name: "005-create-projects", up: async () => createProjects(sequelize.getQueryInterface()), down: async () => dropProjects(sequelize.getQueryInterface()) },
-    { name: "006-create-weekly-updates", up: async () => createWeeklyUpdates(sequelize.getQueryInterface()), down: async () => dropWeeklyUpdates(sequelize.getQueryInterface()) }
+    { name: "006-create-weekly-updates", up: async () => createWeeklyUpdates(sequelize.getQueryInterface()), down: async () => dropWeeklyUpdates(sequelize.getQueryInterface()) },
+    { name: "007-add-forced-password-change", up: async () => addForcedPasswordChange(sequelize.getQueryInterface()), down: async () => removeForcedPasswordChange(sequelize.getQueryInterface()) }
   ],
   context: sequelize.getQueryInterface(),
   storage: new SequelizeStorage({ sequelize }),
