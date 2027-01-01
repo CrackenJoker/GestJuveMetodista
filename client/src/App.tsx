@@ -197,6 +197,24 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    let active = true;
+    const roles = session?.profile.roles ?? [];
+    if (!session) {
+      setHasAssignedProjects(false);
+      return;
+    }
+    if (roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role))) {
+      setHasAssignedProjects(true);
+      return;
+    }
+    setHasAssignedProjects(false);
+    request<unknown[]>("/projects", { headers: { Authorization: `Bearer ${session.accessToken}` } })
+      .then(projects => { if (active) setHasAssignedProjects(projects.length > 0); })
+      .catch(() => { if (active) setHasAssignedProjects(false); });
+    return () => { active = false; };
+  }, [session?.accessToken, session?.profile.roles.join(",")]);
+
   if (checkingSession) {
     return <main className="loading-screen"><div className="loading-mark">GJ</div><span>A verificar a sua sessão...</span></main>;
   }
@@ -263,24 +281,6 @@ export default function App() {
       </main>
     );
   }
-
-  useEffect(() => {
-    let active = true;
-    const roles = session?.profile.roles ?? [];
-    if (!session) {
-      setHasAssignedProjects(false);
-      return;
-    }
-    if (roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role))) {
-      setHasAssignedProjects(true);
-      return;
-    }
-    setHasAssignedProjects(false);
-    request<unknown[]>("/projects", { headers: { Authorization: `Bearer ${session.accessToken}` } })
-      .then(projects => { if (active) setHasAssignedProjects(projects.length > 0); })
-      .catch(() => { if (active) setHasAssignedProjects(false); });
-    return () => { active = false; };
-  }, [session?.accessToken, session?.profile.roles.join(",")]);
 
   const { profile } = session;
   const firstName = profile.user.fullName.trim().split(/\s+/)[0];
