@@ -24,7 +24,7 @@ Requirements:
 
 ### Environment
 
-Copy `.env.example` to `.env` and configure the database and secrets.
+Copy `.env.example` to `.env` at the repository root and configure the database and secrets.
 
 ### Install
 
@@ -37,9 +37,11 @@ Create the PostgreSQL database and configure `.env` as described in [docs/databa
 ```bash
 npm run migrate --workspace server
 npm run seed --workspace server
+npm run bootstrap --workspace server
 npm run dev
 ```
 
+The bootstrap command interactively creates the first organization and its Director. It must be run only after migrations and seed. Do not commit or share the Director password.
 
 The frontend and backend are developed independently in `client/` and `server/`.
 
@@ -55,4 +57,4 @@ The frontend and backend are developed independently in `client/` and `server/`.
 
 ## Project status
 
-Identity foundation is in place: core identity models, initial roles/permissions catalogue, login, access-token verification, refresh-token rotation and logout. Domain modules and resource-level authorization are the next implementation phase. The repository changes have not yet been built or tested against a live PostgreSQL instance.
+The identity foundation includes core identity models, role-permission mapping, login, access-token verification, refresh-token rotation and logout. The first-organization bootstrap and database-backed permission middleware are now available. Domain modules, automated tests and resource-level authorization remain to be implemented. These changes have not yet been built or tested against a live PostgreSQL instance.
