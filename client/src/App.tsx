@@ -24,6 +24,11 @@ type ApiEnvelope<T> = { success: boolean; data?: T; error?: { message?: string; 
 
 const API_URL = (import.meta as ImportMeta & { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? "http://localhost:5000/api/v1";
 const STORAGE_KEY = "gjm_session";
+const PAGE_IDS = ["overview", "members", "committees", "executive", "projects", "weekly", "reports", "org-profile", "settings"];
+function readPageFromUrl() {
+  const page = window.location.hash.replace(/^#\\/?/, "").trim();
+  return PAGE_IDS.includes(page) ? page : "overview";
+}
 
 function readStoredSession(): StoredSession | null {
   try {
@@ -87,9 +92,18 @@ export default function App() {
   const [organizationSlug, setOrganizationSlug] = useState("jimu-can");
   const [session, setSession] = useState<StoredSession | null>(null);
   const [hasAssignedProjects, setHasAssignedProjects] = useState(false);
-  const [activePage, setActivePage] = useState("overview");
+  const [activePage, setActivePage] = useState(readPageFromUrl);
   const [theme, setTheme] = useState<"dark" | "light">(() => localStorage.getItem("gjm_theme") === "light" ? "light" : "dark");
   useEffect(() => { localStorage.setItem("gjm_theme", theme); }, [theme]);
+  useEffect(() => {
+    const syncPageFromUrl = () => setActivePage(readPageFromUrl());
+    window.addEventListener("hashchange", syncPageFromUrl);
+    window.addEventListener("popstate", syncPageFromUrl);
+    return () => {
+      window.removeEventListener("hashchange", syncPageFromUrl);
+      window.removeEventListener("popstate", syncPageFromUrl);
+    };
+  }, []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
@@ -293,7 +307,7 @@ export default function App() {
         <span className="nav-caption">MENU PRINCIPAL</span>
         <nav className="side-nav" aria-label="Menu principal">
           {visibleNavigation.map(item => (
-            <button key={item.id} type="button" className={`nav-item ${activePage === item.id ? "active" : ""}`} disabled={!item.available} onClick={() => setActivePage(item.id)} title={item.available ? item.label : "Módulo em desenvolvimento"}>
+            <button key={item.id} type="button" className={`nav-item ${activePage === item.id ? "active" : ""}`} disabled={!item.available} onClick={() => { window.location.hash = item.id; setActivePage(item.id); }} title={item.available ? item.label : "Módulo em desenvolvimento"}>
               <span className="nav-icon">{item.icon}</span><span>{item.label}</span>{!item.available && <span className="nav-soon">breve</span>}
             </button>
           ))}
