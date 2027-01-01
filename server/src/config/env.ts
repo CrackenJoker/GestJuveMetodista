@@ -1,4 +1,8 @@
+import dotenv from "dotenv";
 import { z } from "zod";
+
+// Workspace scripts execute from server/, while the shared .env lives at the repository root.
+dotenv.config({ path: process.env.DOTENV_CONFIG_PATH ?? "../.env" });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
