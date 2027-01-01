@@ -204,10 +204,11 @@ export default function App() {
     }
   }
 
-  useEffect(() => {
-    let active = true;
-    const roles = session?.profile.roles ?? [];
-    if (!session) {
+  if (checkingSession) {
+    return <main className="auth-layout"><div className="auth-card">A verificar sessão...</div></main>;
+  }
+
+  if (!session) {
     return (
       <main className="auth-layout auth-professional">
         <section className="auth-aside">
