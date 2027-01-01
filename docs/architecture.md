@@ -1,0 +1,36 @@
+# Arquitectura técnica inicial
+
+## Estilo
+
+Monólito modular com TypeScript, separação MVC e camada de serviços.
+
+## Aplicações
+
+- `client/`: React + TypeScript + Vite.
+- `server/`: Node.js + Express + TypeScript.
+- PostgreSQL como base de dados relacional.
+- Sequelize como ORM e migrations versionadas.
+
+## Regras estruturais
+
+1. Todas as entidades organizacionais e operacionais pertencem a uma organização.
+2. Uma conta pode ter associações independentes a várias organizações.
+3. Um participante pode existir sem conta.
+4. Cada organização tem apenas um Director activo.
+5. O calendário semanal é configurável por organização.
+6. A submissão semanal é manual.
+7. O Director aprova todos os registos semanais e relatórios oficiais.
+8. O backend é a autoridade final para autenticação e autorização.
+
+## Segurança
+
+- Validar variáveis de ambiente no arranque.
+- Não expor segredos no repositório.
+- Aplicar autorização por organização e por recurso.
+- Usar transacções para operações críticas.
+- Preservar auditoria e versões dos relatórios.
+- Reforçar o isolamento multi-organização com constraints PostgreSQL e, numa fase seguinte, Row-Level Security.
+
+## Base de dados
+
+As alterações de estrutura devem ser realizadas por migrations. Não utilizar sincronização automática de schema em produção.
