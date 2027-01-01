@@ -76,6 +76,27 @@ UserRole.init({
   assignedAt: { type: DataTypes.DATE, allowNull: false, field: "assigned_at", defaultValue: DataTypes.NOW }
 }, { sequelize, tableName: "user_roles", underscored: true, timestamps: true });
 
+export class OrganizationSettings extends Model {
+  declare id: string;
+  declare organizationId: string;
+  declare weekStartsOn: number;
+  declare weekEndsOn: number;
+  declare timezone: string;
+  declare submissionDeadlineDay: number | null;
+  declare submissionDeadlineTime: string | null;
+  declare createdAt: Date;
+  declare updatedAt: Date;
+}
+OrganizationSettings.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, unique: true, field: "organization_id" },
+  weekStartsOn: { type: DataTypes.SMALLINT, allowNull: false, defaultValue: 1, field: "week_starts_on" },
+  weekEndsOn: { type: DataTypes.SMALLINT, allowNull: false, defaultValue: 0, field: "week_ends_on" },
+  timezone: { type: DataTypes.STRING(80), allowNull: false, defaultValue: "Africa/Luanda" },
+  submissionDeadlineDay: { type: DataTypes.SMALLINT, allowNull: true, field: "submission_deadline_day" },
+  submissionDeadlineTime: { type: DataTypes.TIME, allowNull: true, field: "submission_deadline_time" }
+}, { sequelize, tableName: "organization_settings", underscored: true, timestamps: true });
+
 export class RefreshToken extends Model {
   declare id: string; declare userId: string; declare tokenHash: string; declare expiresAt: Date;
   declare revokedAt: Date | null; declare replacedByTokenId: string | null;
