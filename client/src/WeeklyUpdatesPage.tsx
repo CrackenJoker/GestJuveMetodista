@@ -65,7 +65,7 @@ export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props)
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     const path = sourceType === "COMMITTEE" ? "committees" : "projects";
-    void api<Entity[]>(`${apiUrl}/${path}`, accessToken).then(setEntities).catch(() => setEntities([]));
+    void api<Entity[]>(`${apiUrl}/${path}?scope=weekly-update`, accessToken).then(setEntities).catch(() => setEntities([]));
     setSourceId("");
     setCatalog([]);
     setDraftActivities([]);
