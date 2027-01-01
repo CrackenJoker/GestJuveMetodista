@@ -22,6 +22,20 @@ committeesRouter.get("/", requirePermission("committees.read"), async (req, res)
     { description: { [Op.iLike]: `%${parsed.data.q}%` } }
   ] });
   try {
+    // No formulário semanal, listar apenas comissões onde o utilizador tem associação activa.
+    // A Direcção mantém acesso global; os restantes perfis ficam limitados às suas atribuições.
+    if (req.query.scope === "weekly-update" && !req.auth!.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role))) {
+      const participant = await OrganizationParticipant.findOne({
+        where: { organizationId: req.auth!.organizationId, membershipId: req.auth!.membershipId, status: "ACTIVE" },
+        attributes: ["id"]
+      });
+      if (!participant) return res.json({ success: true, data: [] });
+      const assignments = await CommitteeMember.findAll({
+        where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" },
+        attributes: ["committeeId"]
+      });
+      where.id = { [Op.in]: assignments.map(item => item.get("committeeId") as string) };
+    }
     const rows = await Committee.findAll({
       where, attributes: committeeAttributes, order: [["name", "ASC"]],
       include: [{ model: CommitteeMember, as: "members", attributes: ["id", "isLeader", "status"], required: false, where: { status: "ACTIVE" } }]
