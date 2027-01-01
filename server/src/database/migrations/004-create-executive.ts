@@ -21,10 +21,9 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     references: { table: "organization_participants", field: ["organization_id", "id"] },
     onDelete: "RESTRICT"
   });
-  await queryInterface.addIndex("executive_appointments", ["organization_id", "position_code"], {
-    unique: true, name: "uq_executive_single_active_position",
-    where: { status: "ACTIVE", position_code: { [require("sequelize").Op.ne]: "EXECUTIVE_MEMBER" } }
-  });
+  await queryInterface.sequelize.query(
+    "CREATE UNIQUE INDEX uq_executive_single_active_position ON executive_appointments (organization_id, position_code) WHERE status = 'ACTIVE' AND position_code <> 'EXECUTIVE_MEMBER'"
+  );
   await queryInterface.sequelize.query(
     "CREATE UNIQUE INDEX uq_executive_active_participant ON executive_appointments (organization_id, participant_id) WHERE status = 'ACTIVE'"
   );
