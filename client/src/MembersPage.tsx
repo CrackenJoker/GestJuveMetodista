@@ -5,7 +5,7 @@ type Member = {
   status: "ACTIVE" | "INACTIVE"; membershipId: string | null; joinedAt: string; createdAt: string;
 };
 type PageResult = { items: Member[]; pagination: { page: number; pageSize: number; totalItems: number; totalPages: number } };
-type Props = { accessToken: string; apiUrl: string; canManageAccounts: boolean };
+type Props = { accessToken: string; apiUrl: string; canManageMembers: boolean; canManageAccounts: boolean };
 type Draft = { fullName: string; email: string; phone: string };
 
 async function api<T>(url: string, token: string, init?: RequestInit): Promise<T> {
@@ -20,7 +20,7 @@ async function api<T>(url: string, token: string, init?: RequestInit): Promise<T
 
 const emptyDraft: Draft = { fullName: "", email: "", phone: "" };
 
-export default function MembersPage({ accessToken, apiUrl, canManageAccounts }: Props) {
+export default function MembersPage({ accessToken, apiUrl, canManageMembers, canManageAccounts }: Props) {
   const [members, setMembers] = useState<Member[]>([]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
@@ -130,7 +130,7 @@ export default function MembersPage({ accessToken, apiUrl, canManageAccounts }: 
     <div className="page-content members-page">
       <div className="page-heading">
         <div><span className="eyebrow">GESTÃO DA ORGANIZAÇÃO</span><h1>Membros</h1><p>Registe e acompanhe as pessoas que fazem parte da organização.</p></div>
-        <button className="primary-button members-add" type="button" onClick={openCreate}>+ Registar membro</button>
+        {canManageMembers && <button className="primary-button members-add" type="button" onClick={openCreate}>+ Registar membro</button>}
       </div>
       <div className="members-summary"><div><span className="summary-icon">♙</span><div><small>Total de registos</small><strong>{totalItems}</strong></div></div><p>Os registos são exclusivos desta organização. Um membro pode existir sem possuir uma conta de acesso.</p></div>
       <section className="members-panel">
@@ -142,16 +142,16 @@ export default function MembersPage({ accessToken, apiUrl, canManageAccounts }: 
         {error && <div className="error-message members-error" role="alert">{error}</div>}
         <div className="members-table-wrap">
           <table className="members-table">
-            <thead><tr><th>Nome</th><th>Contacto</th><th>Data de entrada</th><th>Estado</th><th>Acções</th></tr></thead>
+            <thead><tr><th>Nome</th><th>Contacto</th><th>Data de entrada</th><th>Estado</th>{canManageMembers && <th>Acções</th>}</tr></thead>
             <tbody>
-              {loading ? <tr><td colSpan={5} className="table-empty">A carregar membros...</td></tr> :
+              {loading ? <tr><td colSpan={canManageMembers ? 5 : 4} className="table-empty">A carregar membros...</td></tr> :
                 members.length === 0 ? <tr><td colSpan={5} className="table-empty">Ainda não existem membros para os filtros seleccionados.</td></tr> :
                 members.map(member => <tr key={member.id}>
                   <td><strong className="member-name">{member.fullName}</strong><small className="member-subtitle">{member.email ?? "Sem email registado"}</small></td>
                   <td>{member.phone ?? "—"}</td>
                   <td>{new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(member.joinedAt))}</td>
                   <td><span className={`member-status ${member.status.toLowerCase()}`}>{member.status === "ACTIVE" ? "Activo" : "Inactivo"}</span></td>
-                  <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>
+                  {canManageMembers && <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>}
                 </tr>)}
             </tbody>
           </table>
