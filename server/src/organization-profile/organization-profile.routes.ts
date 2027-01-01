@@ -2,7 +2,7 @@ import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { QueryTypes } from "sequelize";
 import { z } from "zod";
-import { authenticate, requirePermission } from "../auth/auth.middleware";
+import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { sequelize } from "../config/database";
 
 export const organizationProfileRouter = Router();
@@ -34,7 +34,7 @@ organizationProfileRouter.get("/", requirePermission("organization.read"), async
   }
 });
 
-organizationProfileRouter.put("/", requirePermission("organization.manage"), async (req, res) => {
+organizationProfileRouter.put("/", requirePermission("organization.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = profileSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Verifique os dados do perfil institucional.", details: parsed.error.flatten() } });
   const value = parsed.data;
