@@ -10,6 +10,7 @@ import OrganizationProfilePage from "./OrganizationProfilePage";
 import SettingsPage from "./SettingsPage";
 import SecretaryPage from "./SecretaryPage";
 import TreasuryPage from "./TreasuryPage";
+import ViceDirectorPage from "./ViceDirectorPage";
 
 type Profile = {
   user: { id: string; fullName: string; email: string };
@@ -26,7 +27,15 @@ type ApiEnvelope<T> = { success: boolean; data?: T; error?: { message?: string; 
 
 const API_URL = (import.meta as ImportMeta & { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? "http://localhost:5000/api/v1";
 const STORAGE_KEY = "gjm_session";
-const PAGE_IDS = ["overview", "members", "committees", "executive", "projects", "weekly", "reports", "org-profile", "secretariat", "finance", "settings"];
+const PAGE_IDS = ["vice-dashboard", "overview", "members", "committees", "executive", "projects", "weekly", "reports", "org-profile", "secretariat", "finance", "settings"];
+function landingPageForRoles(roles: string[]) {
+  if (roles.includes("VICE_DIRECTOR")) return "vice-dashboard";
+  if (roles.includes("TREASURER")) return "finance";
+  if (roles.includes("SECRETARY")) return "secretariat";
+  if (roles.includes("COMMITTEE_COORDINATOR") || roles.includes("COMMITTEE_SECRETARY")) return "committees";
+  return "overview";
+}
+
 function readPageFromUrl() {
   const hash = window.location.hash;
   const page = (hash.startsWith("#/") ? hash.slice(2) : hash.slice(1)).trim();
@@ -78,6 +87,7 @@ function saveSession(value: StoredSession | null) {
 }
 
 const navigation = [
+  { id: "vice-dashboard", label: "Painel do Vice-Director", icon: "◈", available: true },
   { id: "overview", label: "Visão geral", icon: "⌂", available: true },
   { id: "members", label: "Membros", icon: "♙", available: true },
   { id: "committees", label: "Comissões", icon: "▤", available: true },
@@ -149,6 +159,7 @@ export default function App() {
         if (active) {
           saveSession(restored);
           setSession(restored);
+          if (!window.location.hash) setActivePage(landingPageForRoles(restored.profile.roles));
         }
       } catch {
         saveSession(null);
@@ -186,6 +197,7 @@ export default function App() {
       };
       saveSession(next);
       setSession(next);
+      if (!window.location.hash) setActivePage(landingPageForRoles(profile.roles));
       setPassword("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha de comunicação com o servidor.");
@@ -369,7 +381,7 @@ export default function App() {
 
       <section className="workspace">
         <header className="topbar"><div className="topbar-left"><button type="button" className="menu-toggle" onClick={() => setSidebarHidden(value => !value)} aria-label={sidebarHidden ? "Expandir menu lateral" : "Recolher menu lateral"} aria-expanded={!sidebarHidden} title={sidebarHidden ? "Expandir menu" : "Recolher menu"}>{sidebarHidden ? "☰" : "←"}<span>{sidebarHidden ? "Expandir menu" : "Recolher menu"}</span></button><div className="breadcrumb">GestJuveMetodista <span>/</span> {currentPage.label}</div></div><div className="topbar-right"><span className="environment-tag"><i /> Desenvolvimento</span><div className="user-menu"><span className="user-avatar">{firstName.slice(0, 1).toUpperCase()}</span><span className="user-menu-text"><strong>{profile.user.fullName}</strong><small>{profile.roles.join(" · ") || "Membro"}</small></span><button type="button" className="logout-button" onClick={handleLogout}>Sair</button></div></div></header>
-        {activePage === "finance" && canViewFinance ? <TreasuryPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "secretariat" && canViewSecretariat ? <SecretaryPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} canManageMembers={canManageMembers} canManageAccounts={profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role))} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "weekly" ? <WeeklyUpdatesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "overview" ? <DashboardPage accessToken={session.accessToken} apiUrl={API_URL} organizationName={profile.organization.name} roles={profile.roles} /> : activePage === "reports" && canViewReports ? <ReportsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "org-profile" && canViewOrganizationProfile ? <OrganizationProfilePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageOrganizationProfile} /> : activePage === "settings" ? <SettingsPage accessToken={session.accessToken} apiUrl={API_URL} profile={profile} theme={theme} onThemeChange={setTheme} /> : <div className="page-content">
+        {activePage === "vice-dashboard" && profile.roles.includes("VICE_DIRECTOR") ? <ViceDirectorPage accessToken={session.accessToken} apiUrl={API_URL} organizationName={profile.organization.name} onNavigate={page => { window.location.hash = page; setActivePage(page); }} /> : activePage === "finance" && canViewFinance ? <TreasuryPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "secretariat" && canViewSecretariat ? <SecretaryPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} canManageMembers={canManageMembers} canManageAccounts={profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role))} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "weekly" ? <WeeklyUpdatesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "overview" ? <DashboardPage accessToken={session.accessToken} apiUrl={API_URL} organizationName={profile.organization.name} roles={profile.roles} /> : activePage === "reports" && canViewReports ? <ReportsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "org-profile" && canViewOrganizationProfile ? <OrganizationProfilePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageOrganizationProfile} /> : activePage === "settings" ? <SettingsPage accessToken={session.accessToken} apiUrl={API_URL} profile={profile} theme={theme} onThemeChange={setTheme} /> : <div className="page-content">
           <div className="page-heading"><div><span className="eyebrow">PAINEL DE CONTROLO</span><h1>Bom dia, {firstName}.</h1><p>Bem-vindo ao espaço de gestão da sua organização.</p></div><div className="today-chip">{new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(new Date())}</div></div>
           <section className="welcome-banner"><div><span className="banner-label">ORGANIZAÇÃO ACTIVA</span><h2>{profile.organization.name}</h2><p>O seu acesso está activo. A partir daqui poderá acompanhar a actividade da organização à medida que os módulos forem disponibilizados.</p></div><div className="banner-emblem">GJ</div></section>
           <div className="section-title"><div><h2>Área de trabalho</h2><p>Os módulos do sistema serão activados por etapas.</p></div></div>
