@@ -31,7 +31,7 @@ export default function ProjectsPage({ accessToken, apiUrl, roles }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [modal, setModal] = useState<"create" | "edit" | "assign" | null>(null);
+  const [modal, setModal] = useState<"create" | "edit" | "assign" | "coordinator" | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [objectives, setObjectives] = useState("");
@@ -76,6 +76,7 @@ export default function ProjectsPage({ accessToken, apiUrl, roles }: Props) {
     setError(""); setModal("edit");
   }
   function openAssign() { setParticipantId(""); setError(""); setModal("assign"); }
+  function openCoordinator() { setParticipantId(selectedCoordinator?.participant.id ?? ""); setError(""); setModal("coordinator"); }
 
   async function saveProject(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
@@ -112,6 +113,16 @@ export default function ProjectsPage({ accessToken, apiUrl, roles }: Props) {
     finally { setSaving(false); }
   }
 
+  async function changeCoordinator(event: FormEvent) {
+    event.preventDefault(); if (!selected || !participantId) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api<Project>(`${apiUrl}/projects/${selected.id}/coordinator`, accessToken, { method: "PATCH", body: JSON.stringify({ participantId }) });
+      setModal(null); setNotice("Coordenador do projecto alterado. O histórico foi preservado."); await loadDetail(selected.id); await load();
+    } catch (err) { setError(err instanceof Error ? err.message : "Não foi possível alterar o coordenador."); }
+    finally { setSaving(false); }
+  }
+
   async function removeMember(member: ProjectMember) {
     if (!selected || member.assignmentRole !== "COLLABORATOR") return;
     if (!window.confirm(`Remover ${member.participant.fullName} deste projecto?`)) return;
@@ -142,15 +153,15 @@ export default function ProjectsPage({ accessToken, apiUrl, roles }: Props) {
       })}</div>
     }
     {selected && <section className="project-detail">
-      <div className="project-detail-heading"><div><span className="eyebrow">DETALHES DO PROJECTO</span><h2>{selected.name}</h2><p>{selected.description || "Sem descrição."}</p></div><div className="project-detail-actions">{(canManageAll || roles.includes("PROJECT_COORDINATOR")) && <><button type="button" onClick={openEdit}>Editar</button><button className="primary-button" type="button" onClick={openAssign}>+ Adicionar colaborador</button></>}</div></div>
+      <div className="project-detail-heading"><div><span className="eyebrow">DETALHES DO PROJECTO</span><h2>{selected.name}</h2><p>{selected.description || "Sem descrição."}</p></div><div className="project-detail-actions">{(canManageAll || roles.includes("PROJECT_COORDINATOR")) && <><button type="button" onClick={openEdit}>Editar</button><button type="button" onClick={openCoordinator}>Alterar coordenador</button><button className="primary-button" type="button" onClick={openAssign}>+ Adicionar colaborador</button></>}</div></div>
       <div className="project-info-grid"><div><small>Estado</small><strong>{statusLabels[selected.status]}</strong></div><div><small>Início</small><strong>{dateLabel(selected.startDate)}</strong></div><div><small>Fim previsto</small><strong>{dateLabel(selected.endDate)}</strong></div><div><small>Coordenador</small><strong>{selectedCoordinator?.participant.fullName ?? "—"}</strong></div></div>
       {selected.objectives && <div className="project-objectives"><span className="eyebrow">OBJECTIVOS</span><p>{selected.objectives}</p></div>}
       <div className="committee-members-heading"><h3>Equipa do projecto</h3><span>{selected.members.length} participantes</span></div>
       <div className="committee-member-list">{selected.members.map(member => <div className="committee-member-row" key={member.id}><span className="member-avatar">{member.participant.fullName.slice(0,1).toUpperCase()}</span><div className="committee-person"><strong>{member.participant.fullName}</strong><small>{member.participant.email ?? "Sem email"}</small></div><span className="committee-function">{member.assignmentRole === "COORDINATOR" ? "Coordenador" : "Colaborador"}</span>{member.assignmentRole === "COLLABORATOR" && (canManageAll || roles.includes("PROJECT_COORDINATOR")) && <button type="button" onClick={() => void removeMember(member)}>Remover</button>}</div>)}</div>
     </section>}
     {modal && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setModal(null); }}><section className="member-modal" role="dialog" aria-modal="true">
-      <div className="modal-heading"><div><span className="eyebrow">GESTÃO DE PROJECTOS</span><h2>{modal === "create" ? "Novo projecto" : modal === "edit" ? "Editar projecto" : "Adicionar colaborador"}</h2></div><button type="button" className="modal-close" onClick={() => setModal(null)}>×</button></div>
-      {modal === "assign" ? <form onSubmit={assignMember}><label htmlFor="project-person">Membro *</label><select id="project-person" required value={participantId} onChange={e => setParticipantId(e.target.value)}><option value="">Seleccione um membro</option>{available.map(person => <option key={person.id} value={person.id}>{person.fullName}</option>)}</select>{available.length === 0 && <p className="modal-description">Não há participantes disponíveis para associar.</p>}{error && <div className="error-message">{error}</div>}<div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving || !participantId}>{saving ? "A guardar..." : "Adicionar colaborador"}</button></div></form> :
+      <div className="modal-heading"><div><span className="eyebrow">GESTÃO DE PROJECTOS</span><h2>{modal === "create" ? "Novo projecto" : modal === "edit" ? "Editar projecto" : modal === "coordinator" ? "Alterar coordenador" : "Adicionar colaborador"}</h2></div><button type="button" className="modal-close" onClick={() => setModal(null)}>×</button></div>
+      {modal === "coordinator" ? <form onSubmit={changeCoordinator}><label htmlFor="project-new-coordinator">Novo coordenador *</label><select id="project-new-coordinator" required value={participantId} onChange={e => setParticipantId(e.target.value)}><option value="">Seleccione um membro</option>{participants.map(person => <option key={person.id} value={person.id}>{person.fullName}</option>)}</select><p className="modal-description">O coordenador anterior ficará no histórico do projecto. A equipa e as actividades já registadas serão mantidas.</p>{error && <div className="error-message">{error}</div>}<div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving || !participantId}>{saving ? "A guardar..." : "Confirmar alteração"}</button></div></form> : modal === "assign" ? <form onSubmit={assignMember}><label htmlFor="project-person">Membro *</label><select id="project-person" required value={participantId} onChange={e => setParticipantId(e.target.value)}><option value="">Seleccione um membro</option>{available.map(person => <option key={person.id} value={person.id}>{person.fullName}</option>)}</select>{available.length === 0 && <p className="modal-description">Não há participantes disponíveis para associar.</p>}{error && <div className="error-message">{error}</div>}<div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving || !participantId}>{saving ? "A guardar..." : "Adicionar colaborador"}</button></div></form> :
         <form onSubmit={saveProject}>
           <label htmlFor="project-name">Nome do projecto *</label><input id="project-name" required minLength={3} maxLength={160} value={name} onChange={e => setName(e.target.value)} placeholder="Ex.: Campanha de Evangelização" />
           <label htmlFor="project-description">Descrição</label><textarea id="project-description" rows={3} maxLength={4000} value={description} onChange={e => setDescription(e.target.value)} placeholder="Descrição geral do projecto..." />
