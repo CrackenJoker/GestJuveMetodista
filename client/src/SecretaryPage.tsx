@@ -27,7 +27,7 @@ const fmt=(value:string)=>value?new Intl.DateTimeFormat("pt-PT",{dateStyle:"medi
 function downloadCsv(rows:Member[]){
  const cols:[keyof Member,string][]=[["membershipNumber","N.º membro"],["fullName","Nome"],["membershipCategory","Categoria"],["birthDate","Nascimento"],["gender","Sexo"],["phone","Telefone"],["email","Email"],["address","Morada"],["locality","Localidade"],["educationLevel","Escolaridade"],["schoolClass","Classe"],["employmentStatus","Situação profissional"],["profession","Profissão"],["membershipState","Estado"]];
  const cell=(v:unknown)=>'"'+String(v??"").replace(/"/g,'""')+'"';
- const csv="\uFEFF"+[cols.map(c=>cell(c[1])).join(";"),...rows.map(row=>cols.map(c=>cell(row[c[0]] in categoryLabel?categoryLabel[String(row[c[0]])]:row[c[0]] in stateLabel?stateLabel[String(row[c[0]])]:row[c[0]] in employmentLabel?employmentLabel[String(row[c[0]])]:row[c[0]])).join(";"))].join("\r\n");
+ const csv="\uFEFF"+[cols.map(c=>cell(c[1])).join(";"),...rows.map(row=>cols.map(c=>cell(String(row[c[0]]??"") in categoryLabel?categoryLabel[String(row[c[0]])]:String(row[c[0]]??"") in stateLabel?stateLabel[String(row[c[0]])]:String(row[c[0]]??"") in employmentLabel?employmentLabel[String(row[c[0]])]:row[c[0]])).join(";"))].join("\r\n");
  const blob=new Blob([csv],{type:"text/csv;charset=utf-8"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url;a.download="rol-de-membros.csv";a.click();URL.revokeObjectURL(url);
 }
 export default function SecretaryPage({accessToken,apiUrl,roles}:Props){
@@ -37,8 +37,7 @@ export default function SecretaryPage({accessToken,apiUrl,roles}:Props){
  const [query,setQuery]=useState(""); const [category,setCategory]=useState("ALL"); const [memberModal,setMemberModal]=useState(false); const [editing,setEditing]=useState<Member|null>(null);
  const [draft,setDraft]=useState<Draft>(blankMember); const [minuteModal,setMinuteModal]=useState(false); const [editingMinute,setEditingMinute]=useState<Minute|null>(null); const [minuteDraft,setMinuteDraft]=useState<MinuteDraft>(blankMinute);
  const [loading,setLoading]=useState(true); const [saving,setSaving]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
- const headers={Authorization:`Bearer ${accessToken}`};
- const load=useCallback(async()=>{
+  const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{
    const [s,m,a]=await Promise.all([
@@ -78,7 +77,7 @@ export default function SecretaryPage({accessToken,apiUrl,roles}:Props){
    <article><span>Total de jovens</span><strong>{stats?.total??0}</strong><small>Registos individuais</small></article>
    <article><span>Membros activos</span><strong>{stats?.active??0}</strong><small>Com estado activo</small></article>
    <article><span>Catecúmenos</span><strong>{stats?.categories?.CATECHUMEN??0}</strong><small>Em preparação</small></article>
-   <article><span>Efეტivos</span><strong>{stats?.categories?.EFFECTIVE??0}</strong><small>Membros efectivos</small></article>
+   <article><span>Efectivos</span><strong>{stats?.categories?.EFFECTIVE??0}</strong><small>Membros efectivos</small></article>
    <article><span>Aprovados</span><strong>{stats?.categories?.APPROVED??0}</strong><small>Categoria aprovada</small></article>
   </div>
   <div className="secretary-overview-grid"><section className="secretary-card"><div className="secretary-card-head"><div><h2>Distribuição etária</h2><p>Idade calculada pela data de nascimento.</p></div></div>{Object.entries(stats?.ageGroups??{}).map(([k,v])=><div className="secretary-bar-row" key={k}><span>{k}</span><div><i style={{width:`${stats?.total?Math.max(2,v/stats.total*100):0}%`}}/></div><b>{v}</b></div>)}</section>
