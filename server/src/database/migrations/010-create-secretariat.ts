@@ -1,4 +1,4 @@
-import { DataTypes, QueryInterface, literal } from "sequelize";
+import { DataTypes, QueryInterface, literal, Op } from "sequelize";
 
 export async function up(q: QueryInterface): Promise<void> {
   await q.addColumn("organization_participants", "birth_date", { type: DataTypes.DATEONLY, allowNull: true });
@@ -13,7 +13,7 @@ export async function up(q: QueryInterface): Promise<void> {
   await q.addColumn("organization_participants", "profession", { type: DataTypes.STRING(120), allowNull: true });
   await q.addColumn("organization_participants", "membership_number", { type: DataTypes.STRING(40), allowNull: true });
   await q.addColumn("organization_participants", "notes", { type: DataTypes.TEXT, allowNull: true });
-  await q.addIndex("organization_participants", ["organization_id", "membership_number"], { unique: true, name: "uq_participant_org_membership_number", where: { membership_number: { [require("sequelize").Op.ne]: null } } });
+  await q.addIndex("organization_participants", ["organization_id", "membership_number"], { unique: true, name: "uq_participant_org_membership_number", where: { membership_number: { [Op.ne]: null } } });
 
   await q.createTable("secretariat_minutes", {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: literal("gen_random_uuid()") },
