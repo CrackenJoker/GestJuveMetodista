@@ -11,7 +11,7 @@ committeesRouter.use(authenticate);
 
 const committeeAttributes = ["id", "name", "description", "committeeTypeCode", "status", "createdAt", "updatedAt"];
 const assignmentAttributes = ["id", "functionTitle", "isLeader", "status", "joinedAt", "leftAt"];
-const globalCommitteeReaders = ["ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"];
+const globalCommitteeReaders = ["ADMIN", "DIRECTOR", "VICE_DIRECTOR"];
 async function canReadCommittee(req: import("express").Request, committeeId: string): Promise<boolean> {
   if (req.auth!.roles.some(role => globalCommitteeReaders.includes(role))) return true;
   const participant = await OrganizationParticipant.findOne({
@@ -73,7 +73,7 @@ committeesRouter.get("/", requirePermission("committees.read"), async (req, res)
   }
 });
 
-committeesRouter.post("/", requirePermission("committees.manage"), async (req, res) => {
+committeesRouter.post("/", requirePermission("committees.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = createCommitteeSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados da comissão inválidos.", details: parsed.error.flatten() } });
   try {
@@ -105,7 +105,7 @@ committeesRouter.get("/:id", requirePermission("committees.read"), async (req, r
   }
 });
 
-committeesRouter.patch("/:id", requirePermission("committees.manage"), async (req, res) => {
+committeesRouter.patch("/:id", requirePermission("committees.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = updateCommitteeSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados inválidos.", details: parsed.error.flatten() } });
   try {
@@ -153,7 +153,7 @@ committeesRouter.patch("/:id/responsible", requirePermission("committees.manage"
   }
 });
 
-committeesRouter.post("/:id/members", requirePermission("committees.manage"), async (req, res) => {
+committeesRouter.post("/:id/members", requirePermission("committees.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = addCommitteeMemberSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados do membro inválidos.", details: parsed.error.flatten() } });
   try {
@@ -177,7 +177,7 @@ committeesRouter.post("/:id/members", requirePermission("committees.manage"), as
   }
 });
 
-committeesRouter.patch("/:id/members/:assignmentId", requirePermission("committees.manage"), async (req, res) => {
+committeesRouter.patch("/:id/members/:assignmentId", requirePermission("committees.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = updateCommitteeMemberSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados inválidos.", details: parsed.error.flatten() } });
   try {
