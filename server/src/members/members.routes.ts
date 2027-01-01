@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { Op, WhereOptions } from "sequelize";
 import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
-import { CommitteeMember, ExecutiveAppointment, Membership, OrganizationParticipant, Role, User, UserRole } from "../models";
+import { CommitteeMember, ExecutiveAppointment, Membership, OrganizationParticipant, ProjectMember, Role, User, UserRole } from "../models";
 import { sequelize } from "../config/database";
 import { createAccountSchema, createParticipantSchema, listParticipantsSchema, updateParticipantSchema } from "./members.schemas";
 
@@ -56,7 +56,7 @@ membersRouter.post("/", requirePermission("members.manage"), async (req, res) =>
 });
 
 
-membersRouter.post("/:id/account", requireRole("DIRECTOR"), async (req, res) => {
+membersRouter.post("/:id/account", requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = createAccountSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Indique um email válido e uma palavra-passe temporária com pelo menos 12 caracteres.", details: parsed.error.flatten() } });
   try {
@@ -67,18 +67,32 @@ membersRouter.post("/:id/account", requireRole("DIRECTOR"), async (req, res) => 
     if (participant.membershipId) return res.status(409).json({ success: false, error: { code: "ACCOUNT_ALREADY_EXISTS", message: "Este membro já possui uma conta de acesso." } });
     const duplicate = await User.findOne({ where: { email: { [Op.iLike]: parsed.data.email } } });
     if (duplicate) return res.status(409).json({ success: false, error: { code: "USER_EMAIL_EXISTS", message: "Este email já está associado a uma conta. Utilize outro email." } });
-    const activeAppointment = await ExecutiveAppointment.findOne({
-      where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" }
-    });
-    const committeeSecretaryAssignment = await CommitteeMember.findOne({
-      where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" },
-      attributes: ["id", "functionTitle"]
-    });
-    const isCommitteeSecretary = /secret[aá]ri[oa]/i.test(committeeSecretaryAssignment?.functionTitle ?? "");
-    const assignedRoleCode = activeAppointment && activeAppointment.positionCode !== "EXECUTIVE_MEMBER"
-      ? activeAppointment.positionCode : isCommitteeSecretary ? "COMMITTEE_SECRETARY" : "COLLABORATOR";
-    const role = await Role.findOne({ where: { code: assignedRoleCode } });
-    if (!role) throw new Error("Perfil de acesso não encontrado.");
+    const [activeAppointments, committeeAssignments, projectAssignments] = await Promise.all([
+      ExecutiveAppointment.findAll({
+        where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" },
+        attributes: ["positionCode"]
+      }),
+      CommitteeMember.findAll({
+        where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" },
+        attributes: ["functionTitle", "isLeader"]
+      }),
+      ProjectMember.findAll({
+        where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE", assignmentRole: "COORDINATOR" },
+        attributes: ["id"]
+      })
+    ]);
+    const roleCodes = new Set<string>();
+    for (const appointment of activeAppointments) {
+      const code = appointment.get("positionCode") as string;
+      roleCodes.add(code === "EXECUTIVE_MEMBER" ? "COLLABORATOR" : code);
+    }
+    if (committeeAssignments.some(item => Boolean(item.get("isLeader")))) roleCodes.add("COMMITTEE_COORDINATOR");
+    if (committeeAssignments.some(item => /secret[aá]ri[oa]/i.test(String(item.get("functionTitle") ?? "")))) roleCodes.add("COMMITTEE_SECRETARY");
+    if (projectAssignments.length) roleCodes.add("PROJECT_COORDINATOR");
+    if (!roleCodes.size) roleCodes.add("COLLABORATOR");
+
+    const roles = await Role.findAll({ where: { code: Array.from(roleCodes) } });
+    if (roles.length !== roleCodes.size) throw new Error("Um ou mais perfis de acesso necessários não estão configurados. Execute o seed de permissões.");
     const result = await sequelize.transaction(async transaction => {
       const user = await User.create({
         id: randomUUID(), fullName: participant.fullName, email: parsed.data.email,
@@ -89,11 +103,13 @@ membersRouter.post("/:id/account", requireRole("DIRECTOR"), async (req, res) => 
         id: randomUUID(), organizationId: req.auth!.organizationId, userId: user.id,
         status: "ACTIVE", joinedAt: new Date()
       }, { transaction });
-      await UserRole.create({
-        id: randomUUID(), organizationId: req.auth!.organizationId, membershipId: membership.id,
-        roleId: role.id, isDirector: false, isActive: true, assignedBy: req.auth!.userId,
-        assignedAt: new Date(), revokedAt: null
-      }, { transaction });
+      for (const role of roles) {
+        await UserRole.create({
+          id: randomUUID(), organizationId: req.auth!.organizationId, membershipId: membership.id,
+          roleId: role.id, isDirector: false, isActive: true, assignedBy: req.auth!.userId,
+          assignedAt: new Date(), revokedAt: null
+        }, { transaction });
+      }
       await participant.update({ membershipId: membership.id, email: parsed.data.email }, { transaction });
       return { userId: user.id, membershipId: membership.id, email: user.email, mustChangePassword: true };
     });
