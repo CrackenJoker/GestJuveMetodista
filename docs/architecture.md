@@ -34,3 +34,17 @@ Monólito modular com TypeScript, separação MVC e camada de serviços.
 ## Base de dados
 
 As alterações de estrutura devem ser realizadas por migrations. Não utilizar sincronização automática de schema em produção.
+
+
+## Gestão de projectos
+
+- Cada projecto pertence a uma única organização.
+- A criação de projectos é reservada ao Director e Vice-Director.
+- Cada projecto é criado com um coordenador activo, escolhido entre os participantes da organização.
+- O coordenador gere apenas os projectos em que está nomeado como coordenador.
+- Colaboradores só consultam os projectos aos quais estão associados.
+- Director, Vice-Director, Secretário e Tesoureiro têm visão geral dos projectos.
+- A equipa pode incluir participantes de diferentes comissões; a associação ao projecto não altera a comissão de origem.
+- Estados: PLANNED, ACTIVE, PAUSED, COMPLETED e CANCELLED.
+- As associações terminadas são preservadas. Uma nova participação cria um novo registo histórico.
+- As actividades, actualizações semanais, aprovações e relatórios serão implementados em módulos próprios ligados aos projectos.
