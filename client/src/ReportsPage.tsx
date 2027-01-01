@@ -51,11 +51,10 @@ export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {
       URL.revokeObjectURL(url);
     } catch (e) { setError(e instanceof Error ? e.message : "Falha ao exportar o relatório."); }
   };
-  const printPdf = () => { if (report) window.print(); };
   const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character);
 
-  const exportWord = () => {
-    if (!report) return;
+  const buildReportHtml = () => {
+    if (!report) return "";
     const rows = report.bySource.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${item.sourceType === "COMMITTEE" ? "Comissão" : "Projecto"}</td><td>${item.activities}</td><td>${item.planned}</td><td>${item.completed}</td><td>${item.postponed}</td><td>${item.cancelled}</td><td>${item.participated}</td></tr>`).join("");
     const title = reportTemplate === "DIRECTOR" ? "INFORME DA DIRECÇÃO" : reportTemplate === "SECRETARIAT" ? "RELATÓRIO DO SECRETARIADO" : reportTemplate === "TREASURY" ? "RELATÓRIO DA TESOURARIA" : "RELATÓRIO DA COMISSÃO";
     const sections = reportTemplate === "DIRECTOR"
@@ -66,7 +65,7 @@ export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {
       ? ["Introdução e Constituição", "Objectivos da Tesouraria", "Orçamento", "Trabalhos Desenvolvidos", "Movimento Financeiro", "Resumo Financeiro", "Grau de Cumprimento do Orçamento", "Estado Financeiro, Dificuldades e Conclusão"]
       : ["Introdução/Saudação", "Constituição da Comissão", "Objectivos", "Actividades Programadas, Realizadas, Não Realizadas e Participadas", "Estado da Comissão", "Dificuldades", "Perspectivas/Propostas", "Caracterização, Conclusão e Agradecimentos"];
     const sectionsHtml = sections.map((heading, index) => `<h2>${index + 1}. ${escapeHtml(heading)}</h2><p>[Completar esta secção com a informação institucional validada.]</p>`).join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:2.2cm}body{font-family:Arial,sans-serif;font-size:11pt;line-height:1.4;color:#222}h1,.center{text-align:center}h1{font-size:14pt;margin:22px 0}h2{font-size:12pt;margin-top:20px}p{text-align:justify}table{width:100%;border-collapse:collapse;font-size:9pt;margin:12px 0}th,td{border:1px solid #555;padding:6px;text-align:left}th{background:#eee}.signature{text-align:center;margin-top:38px}</style></head><body>
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title><style>@page{size:A4;margin:2.2cm}body{font-family:Arial,sans-serif;font-size:11pt;line-height:1.4;color:#222}h1,.center{text-align:center}h1{font-size:14pt;margin:22px 0}h2{font-size:12pt;margin-top:20px}p{text-align:justify}table{width:100%;border-collapse:collapse;font-size:9pt;margin:12px 0}th,td{border:1px solid #555;padding:6px;text-align:left}th{background:#eee}.signature{text-align:center;margin-top:38px}</style></head><body>
       <p class="center"><b>IGREJA METODISTA UNIDA<br>CONFERÊNCIA ANUAL DO OESTE DE ANGOLA<br>DISTRITO ECLESIÁSTICO DE LUANDA<br>INTENDÊNCIA ____________________<br>CARGO PASTORAL ____________________<br>DIRECÇÃO LOCAL DA JUVENTUDE</b></p>
       <h1>${title}<br>À ASSEMBLEIA DE BALANÇO / ${new Date(end + "T12:00:00").getFullYear()}</h1>
       <p><b>Texto bíblico:</b> ${escapeHtml(scripture || "[Inserir texto bíblico relacionado com o tema]")}</p><p class="center"><b>Tema:</b> ${escapeHtml(reportTheme || "[Inserir tema da organização]")}</p>
@@ -76,9 +75,24 @@ export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {
       <h2>Conclusão e Agradecimentos</h2><p>[Registar a apreciação final, os resultados e os agradecimentos.]</p>
       <p class="center"><b>${escapeHtml(reportTheme || "[Tema da organização]")}</b></p><p class="center">Luanda, ____ de ______________ de ______</p>
       <p class="signature">Pela Direcção/Comissão<br><br>____________________________<br>Nome e cargo</p></body></html>`;
-    const blob = new Blob(["\\ufeff", html], { type: "application/msword" });
+  };
+
+  const exportWord = () => {
+    if (!report) return;
+    const blob = new Blob(["\\ufeff", buildReportHtml()], { type: "application/msword" });
     const url = URL.createObjectURL(blob); const link = document.createElement("a");
     link.href = url; link.download = `relatorio-${reportTemplate.toLowerCase()}-${start}-${end}.doc`; link.click(); URL.revokeObjectURL(url);
+  };
+
+  const printPdf = () => {
+    if (!report) return;
+    const printWindow = window.open("", "_blank");
+    if (!printWindow) { setError("Permita a abertura de janelas para gerar o PDF."); return; }
+    printWindow.document.open();
+    printWindow.document.write(buildReportHtml());
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.onload = () => printWindow.print();
   };
 
   return <div className="page-content reports-page">
