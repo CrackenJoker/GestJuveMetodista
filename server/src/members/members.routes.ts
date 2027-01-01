@@ -16,11 +16,11 @@ membersRouter.get("/", requirePermission("members.read"), async (req, res) => {
   const { q, status, page, pageSize } = parsed.data;
   const where: WhereOptions = { organizationId: req.auth!.organizationId };
   if (status !== "ALL") where.status = status;
-  if (q) where[Op.or] = [
+  if (q) Object.assign(where, { [Op.or]: [
     { fullName: { [Op.iLike]: `%${q}%` } },
     { email: { [Op.iLike]: `%${q}%` } },
     { phone: { [Op.iLike]: `%${q}%` } }
-  ];
+  ] });
   try {
     const result = await OrganizationParticipant.findAndCountAll({
       where, attributes: publicFields, order: [["fullName", "ASC"]],
