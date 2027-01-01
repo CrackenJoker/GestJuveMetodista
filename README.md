@@ -57,4 +57,4 @@ The frontend and backend are developed independently in `client/` and `server/`.
 
 ## Project status
 
-The identity foundation includes core identity models, role-permission mapping, login, access-token verification, refresh-token rotation and logout. The first-organization bootstrap and database-backed permission middleware are now available. Domain modules, automated tests and resource-level authorization remain to be implemented. These changes have not yet been built or tested against a live PostgreSQL instance.
+The identity foundation includes core identity models, role-permission mapping, login, access-token verification, refresh-token rotation and logout. The first-organization bootstrap, initial role-permission matrix and database-backed permission middleware are now available. Refresh-token rotation is serialized inside a database transaction. Domain modules, automated tests and resource-level authorization remain to be implemented. See [docs/authorization-matrix.md](docs/authorization-matrix.md) for the initial access matrix. These changes have not yet been built or tested against a live PostgreSQL instance.
