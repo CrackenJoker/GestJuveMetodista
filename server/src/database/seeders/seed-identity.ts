@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Op } from "sequelize";
 import { sequelize } from "../../config/database";
 import { Permission, Role, RolePermission } from "../../models";
 
@@ -20,9 +21,9 @@ const rolePermissions: Record<(typeof roleDefinitions)[number][0], readonly stri
   VICE_DIRECTOR: ["executive.read", "organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.create", "weekly_updates.submit", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read"],
   SECRETARY: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read", "reports.generate"],
   TREASURER: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "reports.read"],
-  COMMITTEE_SECRETARY: ["members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
-  PROJECT_COORDINATOR: ["projects.read", "projects.manage", "committees.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
-  COLLABORATOR: ["projects.read", "committees.read", "weekly_updates.create"]
+  COMMITTEE_SECRETARY: ["members.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
+  PROJECT_COORDINATOR: ["projects.read", "projects.manage", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
+  COLLABORATOR: ["projects.read", "weekly_updates.create"]
 };
 
 export async function seedIdentity(): Promise<void> {
@@ -40,6 +41,11 @@ export async function seedIdentity(): Promise<void> {
     for (const [roleCode, codes] of Object.entries(rolePermissions)) {
       const role = roles.get(roleCode);
       if (!role) throw new Error(`Perfil não encontrado: ${roleCode}`);
+      const allowedPermissionIds = codes.map(code => permissions.get(code)!.id);
+      await RolePermission.destroy({
+        where: { roleId: role.id, permissionId: { [Op.notIn]: allowedPermissionIds } },
+        transaction
+      });
       for (const permissionCode of codes) {
         const permission = permissions.get(permissionCode);
         if (!permission) throw new Error(`Permissão não encontrada: ${permissionCode}`);
