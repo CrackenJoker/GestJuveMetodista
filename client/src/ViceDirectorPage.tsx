@@ -35,7 +35,7 @@ export default function ViceDirectorPage({ accessToken, apiUrl, organizationName
   const rate = totals && totals.completed + totals.planned + totals.postponed + totals.cancelled > 0
     ? Math.round(totals.completed / (totals.completed + totals.planned + totals.postponed + totals.cancelled) * 100) : 0;
   const cards = [
-    ["Comissões activas", totals?.committees ?? committees.length, "Estruturas sob acompanhamento"],
+    ["Comissões activas", committees.length, "Estruturas sob acompanhamento"],
     ["Actividades realizadas", totals?.completed ?? 0, "Execução registada"],
     ["Por executar", totals?.planned ?? 0, "Actividades planeadas"],
     ["Taxa de execução", `${rate}%`, "Realizadas sobre estados contabilizáveis"],
