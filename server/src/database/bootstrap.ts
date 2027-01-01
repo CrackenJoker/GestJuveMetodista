@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 import { sequelize } from "../config/database";
-import { Membership, Organization, Role, User, UserRole, registerModelAssociations } from "../models";
+import { Membership, Organization, OrganizationSettings, Role, User, UserRole, registerModelAssociations } from "../models";
 import { seedIdentity } from "./seeders/seed-identity";
 
 const rl = readline.createInterface({ input, output });
@@ -33,7 +33,18 @@ async function main() {
       const organization = await Organization.create({ id: randomUUID(), name: organizationName, slug, status: "ACTIVE" }, { transaction });
       const membership = await Membership.create({ id: randomUUID(), organizationId: organization.id, userId: user.id, status: "ACTIVE", joinedAt: new Date() }, { transaction });
       await UserRole.create({ id: randomUUID(), organizationId: organization.id, membershipId: membership.id, roleId: directorRole.id, isDirector: true, isActive: true, assignedAt: new Date() }, { transaction });
-      await sequelize.query("INSERT INTO organization_settings (id, organization_id) VALUES (gen_random_uuid(), :organizationId)", { replacements: { organizationId: organization.id }, transaction });
+      const now = new Date();
+      await OrganizationSettings.create({
+        id: randomUUID(),
+        organizationId: organization.id,
+        weekStartsOn: 1,
+        weekEndsOn: 0,
+        timezone: "Africa/Luanda",
+        submissionDeadlineDay: null,
+        submissionDeadlineTime: null,
+        createdAt: now,
+        updatedAt: now
+      }, { transaction });
     });
     console.log("\nOrganização e Director criados com sucesso. Já pode iniciar sessão.\n");
   } finally { rl.close(); await sequelize.close(); }
