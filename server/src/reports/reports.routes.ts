@@ -64,7 +64,7 @@ reportsRouter.get("/export.csv", requirePermission("reports.export"), requireRol
   }
 });
 
-reportsRouter.get("/", requirePermission("reports.read"), async (req, res) => {
+reportsRouter.get("/", requirePermission("reports.read"), requireRole("ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "COMMITTEE_COORDINATOR", "COMMITTEE_SECRETARY", "PROJECT_COORDINATOR"), async (req, res) => {
   const parsed = filterSchema.safeParse({ start: req.query.start, end: req.query.end });
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "INVALID_REPORT_PERIOD", message: "Indique um período válido (start e end)." } });
   try {
