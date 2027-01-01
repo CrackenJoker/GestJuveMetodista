@@ -1,6 +1,8 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
-type Entity = { id: string; name: string };
+type Entity = { id: string; name: string; committeeTypeCode?: string | null };
+type CatalogActivity = { id: string; code: string; name: string; description: string | null; activityCategory: string; committeeTypeCode: string };
+type DraftActivity = { catalogActivityId: string | null; activityTypeCode: string; activityTypeName: string; activityCategory: string; title: string; plannedDate: string; status: "PLANNED" | "COMPLETED"; actualDate: string; theme: string; speaker: string; presenters: string; statusReason: string };
 type Update = { id: string; sourceType: "COMMITTEE" | "PROJECT"; sourceId: string; periodStart: string; periodEnd: string; activities: string; results: string; difficulties: string | null; nextSteps: string | null; status: string; reviewComment: string | null; isLate: boolean };
 type Props = { accessToken: string; apiUrl: string; roles: string[] };
 type Envelope<T> = { success: boolean; data?: T; error?: { message?: string } };
@@ -19,6 +21,17 @@ const dateLabel = (value: string) => new Intl.DateTimeFormat("pt-PT", { day: "2-
 export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props) {
   const [items, setItems] = useState<Update[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
+  const [catalog, setCatalog] = useState<CatalogActivity[]>([]);
+  const [draftActivities, setDraftActivities] = useState<DraftActivity[]>([]);
+  const [catalogId, setCatalogId] = useState("");
+  const [activityTitle, setActivityTitle] = useState("");
+  const [plannedDate, setPlannedDate] = useState("");
+  const [actualDate, setActualDate] = useState("");
+  const [activityStatus, setActivityStatus] = useState<"PLANNED" | "COMPLETED">("PLANNED");
+  const [activityTheme, setActivityTheme] = useState("");
+  const [activitySpeaker, setActivitySpeaker] = useState("");
+  const [activityPresenters, setActivityPresenters] = useState("");
+  const [activityReason, setActivityReason] = useState("");
   const [sourceType, setSourceType] = useState<"COMMITTEE" | "PROJECT">("COMMITTEE");
   const [sourceId, setSourceId] = useState("");
   const [start, setStart] = useState("");
@@ -54,20 +67,75 @@ export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props)
     const path = sourceType === "COMMITTEE" ? "committees" : "projects";
     void api<Entity[]>(`${apiUrl}/${path}`, accessToken).then(setEntities).catch(() => setEntities([]));
     setSourceId("");
+    setCatalog([]);
+    setDraftActivities([]);
   }, [apiUrl, accessToken, sourceType]);
 
   async function create(e: FormEvent) {
     e.preventDefault();
     setSaving(true); setError(""); setNotice("");
     try {
-      await api(`${apiUrl}/weekly-updates`, accessToken, { method: "POST", body: JSON.stringify({ sourceType, sourceId, periodStart: start, periodEnd: end, activities, results, difficulties: difficulties || null, nextSteps: nextSteps || null }) });
-      setNotice("Actualização guardada como rascunho.");
-      setActivities(""); setResults(""); setDifficulties(""); setNextSteps("");
-      await load();
-      setView("history");
+      if (draftActivities.length === 0 && activities.trim().length < 10) {
+        throw new Error("Registe pelo menos uma actividade ou descreva o trabalho realizado.");
+      }
+      const legacyActivities = [activities.trim(), ...draftActivities.map(item => item.title)].filter(Boolean).join("\\n");
+      const update = await api<Update>(`${apiUrl}/weekly-updates`, accessToken, { method: "POST", body: JSON.stringify({
+        sourceType, sourceId, periodStart: start, periodEnd: end,
+        activities: legacyActivities.length >= 10 ? legacyActivities : "Actividades detalhadas no registo estruturado.",
+        results: results.trim() || "Resultados descritos nos registos individuais das actividades.",
+        difficulties: difficulties || null, nextSteps: nextSteps || null
+      }) });
+      for (const item of draftActivities) {
+        await api(`${apiUrl}/weekly-updates/${update.id}/activities`, accessToken, { method: "POST", body: JSON.stringify({
+          catalogActivityId: item.catalogActivityId,
+          activityTypeCode: item.activityTypeCode,
+          activityTypeName: item.activityTypeName,
+          activityCategory: item.activityCategory,
+          title: item.title,
+          plannedDate: item.plannedDate || null,
+          actualDate: item.actualDate || null,
+          status: item.status,
+          theme: item.theme || null,
+          speaker: item.speaker || null,
+          presenters: item.presenters ? item.presenters.split(",").map(value => value.trim()).filter(Boolean) : null,
+          statusReason: item.statusReason || null
+        }) });
+      }
+      setNotice("Actualização e actividades guardadas como rascunho.");
+      setActivities(""); setResults(""); setDifficulties(""); setNextSteps(""); setDraftActivities([]);
+      setActivityTitle(""); setCatalogId(""); setPlannedDate(""); setActualDate("");
+      await load(); setView("history");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Não foi possível guardar.");
     } finally { setSaving(false); }
+  }
+
+  async function loadActivityCatalog(entityId: string) {
+    if (sourceType !== "COMMITTEE" || !entityId) { setCatalog([]); return; }
+    const entity = entities.find(item => item.id === entityId);
+    if (!entity?.committeeTypeCode) { setCatalog([]); return; }
+    try {
+      setCatalog(await api<CatalogActivity[]>(`${apiUrl}/weekly-updates/catalog?committeeTypeCode=${encodeURIComponent(entity.committeeTypeCode)}`, accessToken));
+    } catch { setCatalog([]); }
+  }
+
+  function addDraftActivity() {
+    const selected = catalog.find(item => item.id === catalogId);
+    const title = activityTitle.trim() || selected?.name || "";
+    if (!title || title.length < 3) { setError("Seleccione uma actividade ou indique um título válido."); return; }
+    if (activityStatus === "PLANNED" && !plannedDate) { setError("Indique a data prevista da actividade."); return; }
+    if (activityStatus === "COMPLETED" && !actualDate) { setError("Indique a data de realização."); return; }
+    setDraftActivities(current => [...current, {
+      catalogActivityId: selected?.id ?? null,
+      activityTypeCode: selected?.code ?? "OTHER",
+      activityTypeName: selected?.name ?? "Actividade extraordinária",
+      activityCategory: selected?.activityCategory ?? "OTHER",
+      title, plannedDate, actualDate, status: activityStatus,
+      theme: activityTheme, speaker: activitySpeaker, presenters: activityPresenters, statusReason: activityReason
+    }]);
+    setCatalogId(""); setActivityTitle(""); setPlannedDate(""); setActualDate("");
+    setActivityTheme(""); setActivitySpeaker(""); setActivityPresenters(""); setActivityReason("");
+    setError("");
   }
 
   async function submit(id: string) {
@@ -123,10 +191,27 @@ export default function WeeklyUpdatesPage({ accessToken, apiUrl, roles }: Props)
           <div className="weekly-form-section"><h3>Identificação do registo</h3><p>Indique a equipa responsável e o período a reportar.</p>
             <div className="weekly-field-grid">
               <div className="weekly-field"><label htmlFor="weekly-source">Tipo de registo</label><select id="weekly-source" value={sourceType} onChange={e => setSourceType(e.target.value as "COMMITTEE" | "PROJECT")}><option value="COMMITTEE">Comissão</option><option value="PROJECT">Projecto</option></select></div>
-              <div className="weekly-field"><label htmlFor="weekly-entity">{sourceType === "COMMITTEE" ? "Comissão responsável" : "Projecto"}</label><select id="weekly-entity" required value={sourceId} onChange={e => setSourceId(e.target.value)}><option value="">Seleccione uma opção</option>{entities.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
+              <div className="weekly-field"><label htmlFor="weekly-entity">{sourceType === "COMMITTEE" ? "Comissão responsável" : "Projecto"}</label><select id="weekly-entity" required value={sourceId} onChange={e => { setSourceId(e.target.value); void loadActivityCatalog(e.target.value); }}><option value="">Seleccione uma opção</option>{entities.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div>
               <div className="weekly-field"><label htmlFor="weekly-start">Início do período</label><input id="weekly-start" type="date" required value={start} onChange={e => setStart(e.target.value)} /></div>
               <div className="weekly-field"><label htmlFor="weekly-end">Fim do período</label><input id="weekly-end" type="date" min={start || undefined} required value={end} onChange={e => setEnd(e.target.value)} /></div>
             </div>
+          </div>
+          <div className="weekly-form-section"><h3>Actividades individuais</h3><p>Adicione as actividades planeadas ou realizadas nesta semana. As sugestões dependem do tipo estatutário da comissão.</p>
+            {sourceType === "COMMITTEE" && sourceId && !entities.find(item => item.id === sourceId)?.committeeTypeCode && <div className="weekly-review-note">Esta comissão ainda não tem classificação funcional. A Direcção deve classificá-la para apresentar sugestões adequadas.</div>}
+            <div className="weekly-field-grid">
+              <div className="weekly-field"><label htmlFor="activity-catalog">Actividade sugerida</label><select id="activity-catalog" value={catalogId} onChange={e => { setCatalogId(e.target.value); const item = catalog.find(value => value.id === e.target.value); if (item) setActivityTitle(item.name); }}><option value="">Actividade extraordinária / título livre</option>{catalog.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
+              <div className="weekly-field"><label htmlFor="activity-title">Título da actividade</label><input id="activity-title" value={activityTitle} onChange={e => setActivityTitle(e.target.value)} placeholder="Ex.: Culto de oração" /></div>
+              <div className="weekly-field"><label htmlFor="activity-status">Estado</label><select id="activity-status" value={activityStatus} onChange={e => setActivityStatus(e.target.value as "PLANNED" | "COMPLETED")}><option value="PLANNED">Planeada</option><option value="COMPLETED">Realizada</option></select></div>
+              {activityStatus === "PLANNED" ? <div className="weekly-field"><label htmlFor="activity-planned">Data prevista</label><input id="activity-planned" type="date" value={plannedDate} onChange={e => setPlannedDate(e.target.value)} /></div> : <div className="weekly-field"><label htmlFor="activity-actual">Data de realização</label><input id="activity-actual" type="date" value={actualDate} onChange={e => setActualDate(e.target.value)} /></div>}
+            </div>
+            {(catalog.find(item => item.id === catalogId)?.activityCategory === "WORSHIP") && <div className="weekly-field-grid">
+              <div className="weekly-field"><label htmlFor="activity-theme">Tema do culto</label><input id="activity-theme" value={activityTheme} onChange={e => setActivityTheme(e.target.value)} /></div>
+              <div className="weekly-field"><label htmlFor="activity-speaker">Pregador / ensinador / palestrante (opcional)</label><input id="activity-speaker" value={activitySpeaker} onChange={e => setActivitySpeaker(e.target.value)} /></div>
+              <div className="weekly-field"><label htmlFor="activity-presenters">Apresentadores (separados por vírgula)</label><input id="activity-presenters" value={activityPresenters} onChange={e => setActivityPresenters(e.target.value)} /></div>
+            </div>}
+            {!catalogId && <div className="weekly-field"><label htmlFor="activity-reason">Justificação da actividade extraordinária</label><textarea id="activity-reason" rows={2} value={activityReason} onChange={e => setActivityReason(e.target.value)} placeholder="Explique por que motivo esta actividade não consta do catálogo." /></div>}
+            <button type="button" className="weekly-secondary-action" onClick={addDraftActivity}>＋ Adicionar actividade à lista</button>
+            {draftActivities.length > 0 && <div className="weekly-record-list">{draftActivities.map((item, index) => <article className="weekly-record" key={index}><div className="weekly-record-symbol">▤</div><div className="weekly-record-main"><div className="weekly-record-top"><strong>{item.title}</strong><span className="weekly-status">{item.status === "PLANNED" ? "Planeada" : "Realizada"}</span></div><p>{item.status === "PLANNED" ? `Prevista para ${dateLabel(item.plannedDate)}` : `Realizada em ${dateLabel(item.actualDate)}`}</p></div><button type="button" className="weekly-return-button" onClick={() => setDraftActivities(current => current.filter((_, i) => i !== index))}>Remover</button></article>)}</div>}
           </div>
           <div className="weekly-form-section"><h3>Relatório de actividades</h3><p>Descreva o trabalho realizado e os resultados obtidos.</p>
             <div className="weekly-field"><label htmlFor="weekly-activities">Actividades realizadas <em>Obrigatório</em></label><textarea id="weekly-activities" required minLength={10} rows={5} value={activities} onChange={e => setActivities(e.target.value)} placeholder="Descreva as principais actividades desenvolvidas nesta semana..." /></div>
