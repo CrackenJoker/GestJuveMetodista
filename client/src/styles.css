@@ -1149,3 +1149,65 @@ label { color: #41536b; font-size: 11px; font-weight: 700; }
 .treasury-statement-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:4px 0}.treasury-statement-form label{display:flex;flex-direction:column;gap:7px;color:#52677a;font-size:11px;font-weight:650}.treasury-statement-form textarea,.treasury-statement-form select{width:100%;min-height:40px;padding:10px;border:1px solid #dce5eb;border-radius:7px;background:#fff;color:#344a5e;font:11px "DM Sans",sans-serif;resize:vertical}.treasury-statement-form textarea:focus,.treasury-statement-form select:focus{outline:3px solid rgba(61,108,151,.1);border-color:#527b9f}.treasury-statement-form textarea:disabled,.treasury-statement-form select:disabled{background:#f4f6f8;color:#7e8b98}.treasury-statement-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:16px;border-top:1px solid #e9eef2}.treasury-statement-actions button{min-height:38px;padding:0 14px;border:1px solid #dbe4eb;border-radius:7px;background:#fff;color:#49657e;font-size:10px;font-weight:650;cursor:pointer}.treasury-statement-actions button.treasury-small-primary{border-color:#315d7c;background:#315d7c;color:#fff}
 .theme-dark .treasury-statement-period{background:#223448;color:#c0cfdd}.theme-dark .treasury-statement-period small{color:#9bafc1}.theme-dark .treasury-statement-form label{color:#c0cfdd}.theme-dark .treasury-statement-form textarea,.theme-dark .treasury-statement-form select{border-color:#3a4e62;background:#1c2d3f;color:#e2ebf3}.theme-dark .treasury-statement-form textarea:disabled,.theme-dark .treasury-statement-form select:disabled{background:#25374a;color:#a9b9c8}.theme-dark .treasury-statement-actions{border-color:#34475a}.theme-dark .treasury-statement-actions button{border-color:#3a4e62;background:#1c2d3f;color:#d4e1ec}
 @media(max-width:720px){.treasury-statement-form{grid-template-columns:1fr}.treasury-statement-actions{flex-direction:column}.treasury-statement-actions button{width:100%}.treasury-statement-period small{margin-left:0;width:100%}}
+
+
+/* Design system pass: legibilidade, proporções e responsividade transversal. */
+.app-layout { min-width: 0; }
+.workspace { min-width: 0; }
+.page-content { width: min(100%, 1440px); padding: clamp(24px, 3vw, 42px) clamp(18px, 3vw, 40px) 32px; }
+.page-heading { margin-bottom: 30px; }
+.page-heading h1 { font-size: clamp(26px, 2.2vw, 32px); line-height: 1.2; }
+.page-heading p, .section-title p { font-size: 13px; line-height: 1.6; }
+.section-title h2, .account-panel h2 { font-size: 17px; }
+.page-content p { line-height: 1.6; }
+.page-content small { font-size: 12px; }
+.page-content label { font-size: 13px; }
+.page-content input, .page-content select, .page-content textarea { font-size: 14px; }
+.page-content button { font-size: 13px; }
+.page-content :is(th, td) { font-size: 12px; }
+.page-content :is(.members-table th, .members-table td, .treasury-table th, .treasury-table td, .secretary-table th, .secretary-table td) { font-size: 12px; }
+.page-content :is(.member-subtitle, .member-status, .member-actions button, .members-pagination, .committee-card-bottom, .committee-function, .committee-person small, .executive-card-meta, .executive-end-button, .treasury-status, .treasury-actions button, .treasury-action-link, .treasury-budget-totals small, .treasury-budget-lines > div, .secretary-pill, .secretary-table-foot) { font-size: 11px; }
+.page-content :is(.members-summary, .committee-detail, .treasury-card, .secretary-card) { border-radius: 12px; }
+.page-content :is(.members-panel, .treasury-table-card) { border-radius: 12px; }
+.page-content :is(.members-toolbar, .treasury-toolbar, .secretary-toolbar) { gap: 16px; padding: 18px 20px; }
+.page-content :is(.members-table th, .members-table td, .treasury-table th, .treasury-table td, .secretary-table th, .secretary-table td) { padding: 13px 15px; }
+.page-content :is(.treasury-kpis article, .secretary-kpis article) { min-height: 125px; padding: 19px; }
+.page-content :is(.treasury-kpis article strong, .secretary-kpis article strong) { font-size: clamp(21px, 2vw, 27px); }
+.page-content :is(.treasury-card h2, .secretary-card h2) { font-size: 16px; }
+.page-content :is(.treasury-form label, .secretary-form label, .treasury-statement-form label) { font-size: 12px; }
+.page-content :is(.treasury-form input, .treasury-form select, .treasury-form textarea, .secretary-form input, .secretary-form select, .secretary-form textarea, .treasury-statement-form textarea, .treasury-statement-form select) { min-height: 42px; font-size: 14px; }
+.page-content :is(.treasury-tabs button, .secretary-tabs button) { font-size: 13px; padding: 11px 15px; }
+.page-content :is(.committee-card, .executive-card, .module-card) { padding: 20px; }
+.page-content :is(.committee-card h2, .module-card h3) { font-size: 15px; }
+.page-content :is(.committee-card p, .module-card p, .executive-section-heading p, .executive-director-card p) { font-size: 13px; }
+.page-content :is(.committee-detail-heading p, .members-summary p) { font-size: 13px; }
+.page-content :is(.member-modal, .treasury-modal, .secretary-modal) { max-height: calc(100dvh - 28px); }
+button, a, input, select, textarea { touch-action: manipulation; }
+:focus-visible { outline: 3px solid rgba(47, 112, 163, .28); outline-offset: 2px; }
+@media (min-width: 1441px) {
+  .page-content { width: min(100%, 1560px); }
+}
+@media (max-width: 1100px) {
+  .page-content { padding-left: 22px; padding-right: 22px; }
+  .page-content :is(.executive-grid, .treasury-accounts-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .page-content { padding: 24px 16px 28px; }
+  .page-heading { align-items: flex-start; }
+  .page-content :is(.committee-grid, .executive-grid, .treasury-overview-grid, .treasury-budget-list, .treasury-accounts-grid) { grid-template-columns: 1fr; }
+  .page-content :is(.treasury-kpis, .secretary-kpis) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page-content :is(.members-toolbar, .treasury-toolbar, .secretary-toolbar) { align-items: stretch; flex-direction: column; }
+  .page-content :is(.members-table-wrap, .treasury-table-wrap, .secretary-table-wrap) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .page-content :is(.members-table, .treasury-table, .secretary-table) { min-width: 680px; }
+  .page-content :is(.treasury-tools, .secretary-tools) { width: 100%; flex-wrap: wrap; }
+  .page-content :is(.treasury-tools select, .secretary-tools select, .secretary-tools input) { flex: 1 1 150px; min-width: 0; }
+}
+@media (max-width: 480px) {
+  .page-content { padding: 20px 13px 24px; }
+  .page-heading h1 { font-size: 25px; }
+  .page-content :is(.treasury-kpis, .secretary-kpis) { grid-template-columns: 1fr 1fr; gap: 9px; }
+  .page-content :is(.treasury-kpis article, .secretary-kpis article) { min-height: 108px; padding: 13px; }
+  .page-content :is(.treasury-kpis article strong, .secretary-kpis article strong) { font-size: 20px; overflow-wrap: anywhere; }
+  .page-content :is(.treasury-modal, .secretary-modal, .member-modal) { padding: 15px; }
+  .page-content :is(.treasury-statement-actions, .treasury-modal-actions, .modal-actions) { flex-wrap: wrap; }
+}

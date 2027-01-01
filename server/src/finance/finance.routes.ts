@@ -22,7 +22,11 @@ const select=async<T extends Row>(sql:string,replacements:Record<string,unknown>
 async function audit(org:string,user:string,entityType:string,entityId:string,action:string,details:object={}){
  await sequelize.query("INSERT INTO finance_audit_logs(id,organization_id,actor_user_id,entity_type,entity_id,action,details) VALUES(:id,:org,:user,:type,:entity,:action,:details)",{replacements:{id:randomUUID(),org,user,type:entityType,entity:entityId,action,details:JSON.stringify(details)}});
 }
-function csvCell(value:unknown){return '"'+String(value??"").replace(/"/g,'""')+'"';}
+function csvCell(value:unknown){
+ const raw=String(value??"");
+ const safe=/^[\s\u0000-\u001f]*[=+\-@]/.test(raw)?"'"+raw:raw;
+ return '"'+safe.replace(/"/g,'""')+'"';
+}
 const dateRange=(req:any)=>({from:String(req.query.from||new Date().getFullYear()+"-01-01"),to:String(req.query.to||new Date().toISOString().slice(0,10))});
 
 financeRouter.get("/dashboard",canRead,async(req,res)=>{

@@ -8,7 +8,7 @@ import { sequelize } from "../config/database";
 
 export const secretariatRouter = Router();
 secretariatRouter.use(authenticate);
-const canRead = requireRole("DIRECTOR", "VICE_DIRECTOR", "SECRETARY");
+const canRead = requireRole("DIRECTOR", "SECRETARY");
 const canWrite = requireRole("DIRECTOR", "SECRETARY");
 
 const nullableText = (max: number) => z.union([z.string().trim().max(max), z.literal("")]).optional().transform(v => v === undefined ? undefined : v || null);

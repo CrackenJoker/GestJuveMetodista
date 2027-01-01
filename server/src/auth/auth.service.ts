@@ -56,6 +56,8 @@ export async function changePassword(identity: AuthIdentity, input: import("./au
     throw Object.assign(new Error("O acesso à organização não está activo."), { statusCode: 403, code: "ORGANIZATION_ACCESS_DENIED" });
   }
   await user.update({ passwordHash: await bcrypt.hash(input.newPassword, 12), mustChangePassword: false });
+  // Uma alteração de palavra-passe invalida refresh tokens de sessões anteriores.
+  await RefreshToken.update({ revokedAt: new Date() }, { where: { userId: user.id, revokedAt: { [Op.is]: null } } });
   const roles = await getActiveRoles(membership.id, organization.id);
   return {
     accessToken: signAccessToken({ sub: user.id, organizationId: organization.id, membershipId: membership.id, roles }),

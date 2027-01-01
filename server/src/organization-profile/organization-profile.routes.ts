@@ -2,7 +2,7 @@ import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { QueryTypes } from "sequelize";
 import { z } from "zod";
-import { authenticate, requirePermission } from "../auth/auth.middleware";
+import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { sequelize } from "../config/database";
 
 export const organizationProfileRouter = Router();
@@ -22,7 +22,7 @@ const profileSchema = z.object({
 });
 
 type ProfileRow = Record<string, unknown>;
-organizationProfileRouter.get("/", requirePermission("organization.read"), async (req, res) => {
+organizationProfileRouter.get("/", requirePermission("organization.read"), requireRole("ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY"), async (req, res) => {
   try {
     const rows = await sequelize.query<ProfileRow>(
       "SELECT theme, scripture_reference AS \"scriptureReference\", vision, general_objective AS \"generalObjective\", specific_objectives AS \"specificObjectives\", goals, geographic_distribution AS \"geographicDistribution\", social_profile AS \"socialProfile\", estimated_youth_count AS \"estimatedYouthCount\", assembly_name AS \"assemblyName\", updated_at AS \"updatedAt\" FROM organization_report_profiles WHERE organization_id = :organizationId",
@@ -34,7 +34,7 @@ organizationProfileRouter.get("/", requirePermission("organization.read"), async
   }
 });
 
-organizationProfileRouter.put("/", requirePermission("organization.manage"), async (req, res) => {
+organizationProfileRouter.put("/", requirePermission("organization.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = profileSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Verifique os dados do perfil institucional.", details: parsed.error.flatten() } });
   const value = parsed.data;

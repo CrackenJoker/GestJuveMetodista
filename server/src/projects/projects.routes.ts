@@ -23,7 +23,7 @@ async function canManageProject(projectId: string, organizationId: string, membe
 }
 
 function canSeeAllProjects(roles: string[]): boolean {
-  return roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role));
+  return roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
 }
 
 projectsRouter.get("/", requirePermission("projects.read"), async (req, res) => {

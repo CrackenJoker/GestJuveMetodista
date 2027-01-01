@@ -11,22 +11,64 @@ declare global {
   }
 }
 
-export function authenticate(req: Request, res: Response, next: NextFunction): void {
+export async function authenticate(req: Request, res: Response, next: NextFunction): Promise<void> {
   const header = req.header("authorization");
   if (!header?.startsWith("Bearer ")) {
     res.status(401).json({ success: false, error: { code: "AUTHENTICATION_REQUIRED", message: "Autenticação necessária." } });
     return;
   }
+
+  let payload: ReturnType<typeof verifyAccessToken>;
   try {
-    const payload = verifyAccessToken(header.slice(7));
-    req.auth = { userId: payload.sub, organizationId: payload.organizationId, membershipId: payload.membershipId, roles: payload.roles ?? [], mustChangePassword: payload.mustChangePassword ?? false };
+    payload = verifyAccessToken(header.slice(7));
+  } catch {
+    res.status(401).json({ success: false, error: { code: "INVALID_ACCESS_TOKEN", message: "Token inválido ou expirado." } });
+    return;
+  }
+
+  try {
+    // Não confiar nos papéis antigos guardados no JWT: uma função revogada
+    // deve perder acesso imediatamente, sem esperar pela expiração do token.
+    const identity = await sequelize.query<{ roleCode: string | null }>(
+      `SELECT r.code AS "roleCode"
+       FROM organization_memberships m
+       INNER JOIN users u ON u.id = m.user_id AND u.status = 'ACTIVE'
+       INNER JOIN organizations o ON o.id = m.organization_id AND o.status = 'ACTIVE'
+       LEFT JOIN user_roles ur ON ur.membership_id = m.id
+         AND ur.organization_id = m.organization_id AND ur.is_active = TRUE
+       LEFT JOIN roles r ON r.id = ur.role_id
+       WHERE m.id = :membershipId AND m.user_id = :userId
+         AND m.organization_id = :organizationId AND m.status = 'ACTIVE'`,
+      {
+        replacements: {
+          membershipId: payload.membershipId,
+          userId: payload.sub,
+          organizationId: payload.organizationId
+        },
+        type: QueryTypes.SELECT
+      }
+    );
+
+    if (identity.length === 0) {
+      res.status(401).json({ success: false, error: { code: "SESSION_UNAVAILABLE", message: "A sessão ou o acesso à organização já não está activo." } });
+      return;
+    }
+
+    req.auth = {
+      userId: payload.sub,
+      organizationId: payload.organizationId,
+      membershipId: payload.membershipId,
+      roles: [...new Set(identity.map(row => row.roleCode).filter((code): code is string => Boolean(code)))],
+      mustChangePassword: payload.mustChangePassword ?? false
+    };
+
     if (payload.mustChangePassword && !(req.baseUrl.endsWith("/auth") && req.path === "/change-password")) {
       res.status(403).json({ success: false, error: { code: "PASSWORD_CHANGE_REQUIRED", message: "Altere a palavra-passe temporária para continuar." } });
       return;
     }
     next();
   } catch {
-    res.status(401).json({ success: false, error: { code: "INVALID_ACCESS_TOKEN", message: "Token inválido ou expirado." } });
+    res.status(503).json({ success: false, error: { code: "AUTHORIZATION_CHECK_UNAVAILABLE", message: "Não foi possível validar a sessão. Tente novamente." } });
   }
 }
 
