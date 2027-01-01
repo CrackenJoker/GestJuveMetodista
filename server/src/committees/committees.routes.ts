@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Op, WhereOptions } from "sequelize";
 import { randomUUID } from "node:crypto";
-import { authenticate, requirePermission } from "../auth/auth.middleware";
+import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { Committee, CommitteeMember, OrganizationParticipant } from "../models";
 import { sequelize } from "../config/database";
 import { addCommitteeMemberSchema, createCommitteeSchema, listCommitteesSchema, updateCommitteeMemberSchema, updateCommitteeSchema } from "./committees.schemas";
@@ -98,7 +98,7 @@ committeesRouter.patch("/:id", requirePermission("committees.manage"), async (re
 });
 
 
-committeesRouter.patch("/:id/responsible", requirePermission("committees.manage"), async (req, res) => {
+committeesRouter.patch("/:id/responsible", requirePermission("committees.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = addCommitteeMemberSchema.pick({ participantId: true, functionTitle: true }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Seleccione um responsável válido." } });
   try {
