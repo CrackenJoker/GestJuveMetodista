@@ -83,15 +83,21 @@ export async function refresh(rawToken: string, organizationSlug: string) {
   });
 
   if ("error" in outcome) {
-    const errors = {
-      INVALID_REFRESH_TOKEN: [401, "Refresh token inválido."],
-      REFRESH_TOKEN_REUSE: [401, "Sessão revogada. Inicie sessão novamente."],
-      REFRESH_TOKEN_EXPIRED: [401, "Sessão expirada."],
-      SESSION_UNAVAILABLE: [401, "Conta ou organização indisponível."],
-      ORGANIZATION_ACCESS_DENIED: [403, "Acesso à organização revogado."]
-    } as const;
-    const [statusCode, message] = errors[outcome.error];
-    throw Object.assign(new Error(message), { statusCode, code: outcome.error });
+    const errorDetails: Record<string, { statusCode: number; message: string }> = {
+      INVALID_REFRESH_TOKEN: { statusCode: 401, message: "Refresh token inválido." },
+      REFRESH_TOKEN_REUSE: { statusCode: 401, message: "Sessão revogada. Inicie sessão novamente." },
+      REFRESH_TOKEN_EXPIRED: { statusCode: 401, message: "Sessão expirada." },
+      SESSION_UNAVAILABLE: { statusCode: 401, message: "Conta ou organização indisponível." },
+      ORGANIZATION_ACCESS_DENIED: { statusCode: 403, message: "Acesso à organização revogado." }
+    };
+    const details = errorDetails[outcome.error] ?? {
+      statusCode: 401,
+      message: "Não foi possível renovar a sessão."
+    };
+    throw Object.assign(new Error(details.message), {
+      statusCode: details.statusCode,
+      code: outcome.error
+    });
   }
   return outcome;
 }
