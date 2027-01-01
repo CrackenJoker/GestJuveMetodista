@@ -38,6 +38,29 @@ Membership.init({
   joinedAt: { type: DataTypes.DATE, allowNull: false, field: "joined_at", defaultValue: DataTypes.NOW }
 }, { sequelize, tableName: "organization_memberships", underscored: true, timestamps: true });
 
+export class OrganizationParticipant extends Model {
+  declare id: string;
+  declare organizationId: string;
+  declare membershipId: string | null;
+  declare fullName: string;
+  declare email: string | null;
+  declare phone: string | null;
+  declare status: string;
+  declare joinedAt: Date;
+  declare createdAt: Date;
+  declare updatedAt: Date;
+}
+OrganizationParticipant.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  membershipId: { type: DataTypes.UUID, allowNull: true, field: "membership_id" },
+  fullName: { type: DataTypes.STRING(160), allowNull: false, field: "full_name" },
+  email: { type: DataTypes.STRING(254), allowNull: true },
+  phone: { type: DataTypes.STRING(40), allowNull: true },
+  status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
+  joinedAt: { type: DataTypes.DATE, allowNull: false, field: "joined_at", defaultValue: DataTypes.NOW }
+}, { sequelize, tableName: "organization_participants", underscored: true, timestamps: true });
+
 export class Role extends Model {
   declare id: string; declare code: string; declare name: string; declare description: string | null;
 }
@@ -83,15 +106,9 @@ UserRole.init({
 }, { sequelize, tableName: "user_roles", underscored: true, timestamps: true });
 
 export class OrganizationSettings extends Model {
-  declare id: string;
-  declare organizationId: string;
-  declare weekStartsOn: number;
-  declare weekEndsOn: number;
-  declare timezone: string;
-  declare submissionDeadlineDay: number | null;
-  declare submissionDeadlineTime: string | null;
-  declare createdAt: Date;
-  declare updatedAt: Date;
+  declare id: string; declare organizationId: string; declare weekStartsOn: number; declare weekEndsOn: number;
+  declare timezone: string; declare submissionDeadlineDay: number | null; declare submissionDeadlineTime: string | null;
+  declare createdAt: Date; declare updatedAt: Date;
 }
 OrganizationSettings.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
@@ -122,6 +139,10 @@ export function registerModelAssociations(): void {
   Membership.belongsTo(User, { foreignKey: "userId", as: "user" });
   Organization.hasMany(Membership, { foreignKey: "organizationId", as: "memberships" });
   Membership.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
+  Organization.hasMany(OrganizationParticipant, { foreignKey: "organizationId", as: "participants" });
+  OrganizationParticipant.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
+  OrganizationParticipant.belongsTo(Membership, { foreignKey: "membershipId", as: "membership" });
+  Membership.hasOne(OrganizationParticipant, { foreignKey: "membershipId", as: "participant" });
   Membership.hasMany(UserRole, { foreignKey: "membershipId", as: "assignedRoles" });
   UserRole.belongsTo(Membership, { foreignKey: "membershipId", as: "membership" });
   Role.hasMany(UserRole, { foreignKey: "roleId", as: "assignments" });
