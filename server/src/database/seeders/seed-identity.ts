@@ -4,7 +4,7 @@ import { sequelize } from "../../config/database";
 import { Permission, Role, RolePermission } from "../../models";
 
 const roleDefinitions = [
-  ["DIRECTOR", "Director"], ["VICE_DIRECTOR", "Vice-Director"], ["SECRETARY", "Secretário"],
+  ["ADMIN", "Administrador"], ["DIRECTOR", "Director"], ["VICE_DIRECTOR", "Vice-Director"], ["SECRETARY", "Secretário"],
   ["TREASURER", "Tesoureiro"], ["COMMITTEE_SECRETARY", "Secretário de Comissão"],
   ["PROJECT_COORDINATOR", "Coordenador de Projecto"], ["COLLABORATOR", "Colaborador"]
 ] as const;
@@ -17,6 +17,7 @@ const permissionDefinitions = [
 ] as const;
 
 const rolePermissions: Record<(typeof roleDefinitions)[number][0], readonly string[]> = {
+  ADMIN: ["organization.read", "members.read", "committees.read", "projects.read", "reports.read", "audit.read"],
   DIRECTOR: permissionDefinitions.filter(code => !["weekly_updates.create", "weekly_updates.submit"].includes(code)),
   VICE_DIRECTOR: ["executive.read", "organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read"],
   SECRETARY: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read", "reports.generate"],
