@@ -10,6 +10,7 @@ import { up as createWeeklyUpdates, down as dropWeeklyUpdates } from "./migratio
 import { up as addForcedPasswordChange, down as removeForcedPasswordChange } from "./migrations/007-add-forced-password-change";
 import { up as createActivityCatalog, down as dropActivityCatalog } from "./migrations/008-create-activity-catalog-and-weekly-activities";
 import { up as createOrganizationReportProfile, down as dropOrganizationReportProfile } from "./migrations/009-create-organization-report-profile";
+import { up as createSecretariat, down as dropSecretariat } from "./migrations/010-create-secretariat";
 
 const migrator = new Umzug({
   migrations: [
@@ -21,7 +22,8 @@ const migrator = new Umzug({
     { name: "006-create-weekly-updates", up: async () => createWeeklyUpdates(sequelize.getQueryInterface()), down: async () => dropWeeklyUpdates(sequelize.getQueryInterface()) },
     { name: "007-add-forced-password-change", up: async () => addForcedPasswordChange(sequelize.getQueryInterface()), down: async () => removeForcedPasswordChange(sequelize.getQueryInterface()) },
     { name: "008-create-activity-catalog-and-weekly-activities", up: async () => createActivityCatalog(sequelize.getQueryInterface()), down: async () => dropActivityCatalog(sequelize.getQueryInterface()) },
-    { name: "009-create-organization-report-profile", up: async () => createOrganizationReportProfile(sequelize.getQueryInterface()), down: async () => dropOrganizationReportProfile(sequelize.getQueryInterface()) }
+    { name: "009-create-organization-report-profile", up: async () => createOrganizationReportProfile(sequelize.getQueryInterface()), down: async () => dropOrganizationReportProfile(sequelize.getQueryInterface()) },
+    { name: "010-create-secretariat", up: async () => createSecretariat(sequelize.getQueryInterface()), down: async () => dropSecretariat(sequelize.getQueryInterface()) }
   ],
   context: sequelize.getQueryInterface(),
   storage: new SequelizeStorage({ sequelize }),
