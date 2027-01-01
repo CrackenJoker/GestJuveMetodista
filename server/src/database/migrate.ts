@@ -5,13 +5,15 @@ import { up as createCoreIdentity, down as dropCoreIdentity } from "./migrations
 import { up as createRefreshTokens, down as dropRefreshTokens } from "./migrations/002-create-refresh-tokens";
 import { up as createCommittees, down as dropCommittees } from "./migrations/003-create-committees";
 import { up as createExecutive, down as dropExecutive } from "./migrations/004-create-executive";
+import { up as createProjects, down as dropProjects } from "./migrations/005-create-projects";
 
 const migrator = new Umzug({
   migrations: [
     { name: "001-create-core-identity", up: async () => createCoreIdentity(sequelize.getQueryInterface()), down: async () => dropCoreIdentity(sequelize.getQueryInterface()) },
     { name: "002-create-refresh-tokens", up: async () => createRefreshTokens(sequelize.getQueryInterface()), down: async () => dropRefreshTokens(sequelize.getQueryInterface()) },
     { name: "003-create-committees", up: async () => createCommittees(sequelize.getQueryInterface()), down: async () => dropCommittees(sequelize.getQueryInterface()) },
-    { name: "004-create-executive", up: async () => createExecutive(sequelize.getQueryInterface()), down: async () => dropExecutive(sequelize.getQueryInterface()) }
+    { name: "004-create-executive", up: async () => createExecutive(sequelize.getQueryInterface()), down: async () => dropExecutive(sequelize.getQueryInterface()) },
+    { name: "005-create-projects", up: async () => createProjects(sequelize.getQueryInterface()), down: async () => dropProjects(sequelize.getQueryInterface()) }
   ],
   context: sequelize.getQueryInterface(),
   storage: new SequelizeStorage({ sequelize }),
