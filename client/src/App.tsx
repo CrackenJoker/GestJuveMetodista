@@ -236,6 +236,39 @@ export default function App() {
     return <main className="auth-layout"><div className="auth-card">A verificar sessão...</div></main>;
   }
 
+  if (!session && pendingPasswordToken) {
+    return (
+      <main className="auth-layout auth-professional auth-editorial">
+        <section className="auth-main" style={{ gridColumn: "1 / -1" }}>
+          <div className="auth-main-inner">
+            <div className="auth-card">
+              <div className="mobile-brand"><span className="brand-symbol">GJ</span><span><strong>GestJuve</strong><small>METODISTA</small></span></div>
+              <div className="auth-form-heading">
+                <span className="auth-step">PRIMEIRO ACESSO</span>
+                <h1>Defina a sua palavra-passe.</h1>
+                <p>A conta {pendingEmail} está a utilizar uma palavra-passe temporária. Crie uma palavra-passe pessoal para continuar.</p>
+              </div>
+              <form onSubmit={handleFirstPasswordChange}>
+                <label htmlFor="new-password">Nova palavra-passe</label>
+                <input id="new-password" type="password" autoComplete="new-password" placeholder="Mínimo de 12 caracteres" value={newPassword} onChange={e => setNewPassword(e.target.value)} minLength={12} required />
+                <label htmlFor="confirm-new-password">Confirmar nova palavra-passe</label>
+                <input id="confirm-new-password" type="password" autoComplete="new-password" placeholder="Repita a nova palavra-passe" value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} minLength={12} required />
+                {error && <div className="error-message" role="alert">{error}</div>}
+                <button className="primary-button" type="submit" disabled={passwordChanging}>
+                  {passwordChanging ? <><span className="spinner" /> A actualizar palavra-passe...</> : <>Guardar e entrar <span aria-hidden="true">→</span></>}
+                </button>
+              </form>
+              <button type="button" className="logout-button" style={{ marginTop: 16 }} onClick={() => { setPendingPasswordToken(null); setPendingEmail(""); setTemporaryPassword(""); setNewPassword(""); setConfirmNewPassword(""); setError(""); }}>
+                Voltar ao login
+              </button>
+              <div className="auth-security"><span className="secure-dot" /> Utilize uma palavra-passe com pelo menos 12 caracteres.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (!session) {
     return (
       <main className="auth-layout auth-professional auth-editorial">
