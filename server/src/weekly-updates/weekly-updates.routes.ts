@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { Op } from "sequelize";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { authenticate, requirePermission } from "../auth/auth.middleware";
@@ -44,6 +43,14 @@ weeklyUpdatesRouter.post("/", requirePermission("weekly_updates.create"), async 
   try {
     if (!await sourceExists(req.auth!.organizationId, parsed.data.sourceType, parsed.data.sourceId))
       return res.status(404).json({ success: false, error: { code: "SOURCE_NOT_FOUND", message: "Comissão ou projecto não encontrado nesta organização." } });
+    if (!req.auth!.roles.some(r => ["DIRECTOR", "VICE_DIRECTOR"].includes(r))) {
+      const participant = await OrganizationParticipant.findOne({ where: { organizationId: req.auth!.organizationId, membershipId: req.auth!.membershipId }, attributes: ["id"] });
+      if (!participant) return res.status(403).json({ success: false, error: { code: "SOURCE_ACCESS_DENIED", message: "Não tem uma associação de membro activa." } });
+      const assignment = parsed.data.sourceType === "COMMITTEE"
+        ? await CommitteeMember.findOne({ where: { organizationId: req.auth!.organizationId, committeeId: parsed.data.sourceId, participantId: participant.id, status: "ACTIVE" }, attributes: ["id"] })
+        : await ProjectMember.findOne({ where: { organizationId: req.auth!.organizationId, projectId: parsed.data.sourceId, participantId: participant.id, status: "ACTIVE" }, attributes: ["id"] });
+      if (!assignment) return res.status(403).json({ success: false, error: { code: "SOURCE_ACCESS_DENIED", message: "Só pode criar actualizações para comissões ou projectos em que participa." } });
+    }
     const existing = await sequelize.models.WeeklyUpdate.findOne({ where: {
       organizationId: req.auth!.organizationId, sourceType: parsed.data.sourceType, sourceId: parsed.data.sourceId,
       periodStart: parsed.data.periodStart, periodEnd: parsed.data.periodEnd
