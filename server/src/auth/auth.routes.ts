@@ -3,9 +3,57 @@ import { changePasswordSchema, loginSchema, logoutSchema, refreshSchema } from "
 import * as authService from "./auth.service";
 import { authenticate } from "./auth.middleware";
 
-export const authRouter = Router();
 
-authRouter.post("/login", async (req, res) => {
+export const authRouter = Router();
+authRouter.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Pragma", "no-cache");
+  next();
+});
+
+// Limitação básica de tentativas por IP + email para dificultar força bruta.
+// Para múltiplas instâncias, substituir por um armazenamento partilhado (ex.: Redis).
+const loginAttempts = new Map<string, { count: number; windowStartedAt: number; blockedUntil: number }>();
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_BLOCK_MS = 15 * 60 * 1000;
+const LOGIN_MAX_ATTEMPTS = 5;
+
+function loginRateLimit(req: import("express").Request, res: import("express").Response, next: import("express").NextFunction) {
+  const email = String(req.body?.email ?? "").trim().toLowerCase().slice(0, 254);
+  const key = \`\${req.ip}:\${email}\`;
+  const now = Date.now();
+
+  // Limpeza oportunista para impedir crescimento ilimitado da memória.
+  if (loginAttempts.size > 5000) {
+    for (const [entryKey, value] of loginAttempts) {
+      if (value.blockedUntil <= now && now - value.windowStartedAt > LOGIN_WINDOW_MS) loginAttempts.delete(entryKey);
+    }
+  }
+
+  const current = loginAttempts.get(key);
+  if (current?.blockedUntil && current.blockedUntil > now) {
+    res.setHeader("Retry-After", String(Math.ceil((current.blockedUntil - now) / 1000)));
+    res.status(429).json({ success: false, error: { code: "LOGIN_RATE_LIMITED", message: "Demasiadas tentativas. Aguarde antes de tentar novamente." } });
+    return;
+  }
+
+  res.on("finish", () => {
+    if (res.statusCode === 401) {
+      const validWindow = current && now - current.windowStartedAt <= LOGIN_WINDOW_MS;
+      const nextCount = validWindow ? current.count + 1 : 1;
+      loginAttempts.set(key, {
+        count: nextCount,
+        windowStartedAt: validWindow ? current.windowStartedAt : now,
+        blockedUntil: nextCount >= LOGIN_MAX_ATTEMPTS ? now + LOGIN_BLOCK_MS : 0
+      });
+    } else if (res.statusCode >= 200 && res.statusCode < 300) {
+      loginAttempts.delete(key);
+    }
+  });
+  next();
+}
+
+authRouter.post("/login", loginRateLimit, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados de autenticação inválidos.", details: parsed.error.flatten() } });
   try {
