@@ -1,0 +1,64 @@
+import { Router } from "express";
+import { Op } from "sequelize";
+import { z } from "zod";
+import { authenticate, requirePermission } from "../auth/auth.middleware";
+import { Committee, Project } from "../models";
+import { sequelize } from "../config/database";
+
+export const reportsRouter = Router();
+reportsRouter.use(authenticate);
+
+const filterSchema = z.object({
+  start: z.string().date(),
+  end: z.string().date()
+}).refine(value => value.end >= value.start, { path: ["end"], message: "A data final deve ser igual ou posterior à inicial." });
+
+reportsRouter.get("/", requirePermission("reports.read"), async (req, res) => {
+  const parsed = filterSchema.safeParse({ start: req.query.start, end: req.query.end });
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "INVALID_REPORT_PERIOD", message: "Indique um período válido (start e end)." } });
+  try {
+    const { start, end } = parsed.data;
+    const organizationId = req.auth!.organizationId;
+    const updates = await sequelize.models.WeeklyUpdate.findAll({
+      where: { organizationId, status: "APPROVED", periodStart: { [Op.lte]: end }, periodEnd: { [Op.gte]: start } },
+      order: [["periodStart", "ASC"]]
+    });
+    const updateRows = updates.map(row => row.toJSON() as any);
+    const ids = updateRows.map(row => row.id);
+    const activities = ids.length
+      ? await sequelize.models.WeeklyActivity.findAll({ where: { organizationId, weeklyUpdateId: { [Op.in]: ids } }, order: [["plannedDate", "ASC"]] })
+      : [];
+    const activityRows = activities.map(row => row.toJSON() as any);
+    const committees = await Committee.findAll({ where: { organizationId }, attributes: ["id", "name"] });
+    const projects = await Project.findAll({ where: { organizationId }, attributes: ["id", "name"] });
+    const names = new Map<string, string>();
+    committees.forEach(row => names.set(String(row.id), String(row.get("name"))));
+    projects.forEach(row => names.set(String(row.id), String(row.get("name"))));
+    const grouped = new Map<string, any>();
+    for (const update of updateRows) {
+      const key = update.sourceType + ":" + update.sourceId;
+      const item = grouped.get(key) ?? { sourceType: update.sourceType, sourceId: update.sourceId, name: names.get(update.sourceId) ?? "Entidade", updates: 0, activities: 0, planned: 0, completed: 0, postponed: 0, cancelled: 0, participated: 0 };
+      item.updates++;
+      grouped.set(key, item);
+    }
+    const updateMap = new Map(updateRows.map(row => [row.id, row]));
+    const totals = { updates: updateRows.length, activities: activityRows.length, planned: 0, completed: 0, postponed: 0, cancelled: 0, participated: 0, worships: 0 };
+    for (const activity of activityRows) {
+      const parent = updateMap.get(activity.weeklyUpdateId);
+      if (!parent) continue;
+      const item = grouped.get(parent.sourceType + ":" + parent.sourceId);
+      if (item) {
+        item.activities++;
+        if (["PLANNED", "COMPLETED", "POSTPONED", "CANCELLED", "PARTICIPATED"].includes(activity.status)) item[activity.status.toLowerCase()]++;
+      }
+      if (["PLANNED", "COMPLETED", "POSTPONED", "CANCELLED", "PARTICIPATED"].includes(activity.status)) totals[activity.status.toLowerCase() as keyof typeof totals]++;
+      if (activity.activityCategory === "WORSHIP") totals.worships++;
+    }
+    const executionRate = (totals.completed + totals.participated + totals.cancelled + totals.postponed + totals.planned) > 0
+      ? Math.round((totals.completed / (totals.completed + totals.planned + totals.postponed + totals.cancelled)) * 100)
+      : 0;
+    return res.json({ success: true, data: { period: { start, end }, totals, executionRate, bySource: Array.from(grouped.values()).sort((a, b) => b.completed - a.completed || a.name.localeCompare(b.name)), generatedAt: new Date().toISOString() } });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "REPORT_GENERATION_FAILED", message: "Não foi possível gerar o relatório." } });
+  }
+});
