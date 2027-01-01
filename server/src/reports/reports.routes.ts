@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { Op, QueryTypes } from "sequelize";
 import { z } from "zod";
-import { authenticate, requirePermission } from "../auth/auth.middleware";
+import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { Committee, Project } from "../models";
 import { sequelize } from "../config/database";
 
@@ -14,7 +14,7 @@ const filterSchema = z.object({
 }).refine(value => value.end >= value.start, { path: ["end"], message: "A data final deve ser igual ou posterior à inicial." });
 
 
-reportsRouter.get("/export.csv", requirePermission("reports.export"), async (req, res) => {
+reportsRouter.get("/export.csv", requirePermission("reports.export"), requireRole("SECRETARY", "TREASURER"), async (req, res) => {
   const parsed = filterSchema.safeParse({ start: req.query.start, end: req.query.end });
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "INVALID_REPORT_PERIOD", message: "Indique um período válido (start e end)." } });
   try {
