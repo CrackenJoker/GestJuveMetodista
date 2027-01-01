@@ -211,3 +211,37 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(59, 105, 148
 @media (max-width: 520px) { .committee-filters { flex-direction: column; } .committee-filters input { width: 100%; } .committee-filters select { width: 100%; } .committee-detail { padding: 15px; } .committee-function { display: none; } }
 
 .module-status.available { background: #edf7f0; color: #39815a; }
+
+
+/* Executive module */
+.executive-page { padding-top: 34px; }
+.executive-add { width: auto; min-width: 145px; min-height: 40px; margin: 0; padding: 0 15px; }
+.executive-director-card { display: flex; align-items: center; gap: 15px; padding: 19px 21px; border: 1px solid #e4ebf1; border-radius: 10px; background: linear-gradient(110deg, #f7fafc, #fff); }
+.executive-director-mark { display: grid; width: 47px; height: 47px; flex: 0 0 auto; place-items: center; border-radius: 12px; background: #1e4563; color: white; font-family: Manrope, sans-serif; font-size: 20px; font-weight: 700; }
+.executive-director-card h2 { margin: 5px 0 3px; color: #354b60; font-family: Manrope, sans-serif; font-size: 16px; }
+.executive-director-card p { margin: 0; color: #8995a2; font-size: 10px; }
+.executive-director-badge { margin-left: auto; padding: 6px 10px; border: 1px solid #dce7ef; border-radius: 20px; color: #4d6f8c; font-size: 9px; font-weight: 700; }
+.executive-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
+.executive-section-heading h2 { margin: 0 0 4px; color: #405267; font-family: Manrope, sans-serif; font-size: 15px; }
+.executive-section-heading p { margin: 0; color: #8c98a5; font-size: 10px; }
+.executive-section-heading > span { color: #82909e; font-size: 10px; }
+.executive-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.executive-card { min-width: 0; padding: 17px; border: 1px solid #e8edf2; border-radius: 9px; background: white; }
+.executive-card-top { display: flex; align-items: center; justify-content: space-between; }
+.executive-avatar { display: grid; width: 37px; height: 37px; place-items: center; border-radius: 50%; background: #edf3f8; color: #456c8c; font-size: 13px; font-weight: 700; }
+.executive-card h3 { overflow: hidden; margin: 13px 0 4px; color: #405267; font-family: Manrope, sans-serif; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.executive-position { margin: 0; color: #567896; font-size: 10px; font-weight: 700; }
+.executive-card-meta { display: flex; flex-direction: column; gap: 5px; margin-top: 14px; padding-top: 11px; border-top: 1px solid #f0f2f5; color: #929daa; font-size: 9px; }
+.executive-end-button { margin-top: 13px; padding: 6px 9px; border: 1px solid #e7e9ed; border-radius: 5px; background: white; color: #8a6670; font-size: 9px; cursor: pointer; }
+.executive-rules { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-top: 22px; padding: 17px; border: 1px solid #e8edf2; border-radius: 9px; background: white; }
+.executive-rules > .eyebrow { grid-column: 1 / -1; }
+.executive-rules strong { color: #526477; font-size: 10px; }
+.executive-rules p { margin: 5px 0 0; color: #929daa; font-size: 9px; line-height: 1.6; }
+.executive-history { margin-top: 22px; padding: 0 17px 14px; border: 1px solid #e8edf2; border-radius: 9px; background: white; }
+.executive-history .executive-section-heading { margin-top: 17px; }
+.executive-history-row { display: flex; align-items: center; gap: 15px; min-height: 55px; border-top: 1px solid #f0f2f5; }
+.executive-history-row > div { display: flex; flex: 1; flex-direction: column; gap: 4px; }
+.executive-history-row strong { color: #526477; font-size: 10px; }
+.executive-history-row small, .executive-history-row > span:not(.member-status) { color: #929daa; font-size: 9px; }
+@media (max-width: 900px) { .executive-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .executive-rules { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .executive-grid { grid-template-columns: 1fr; } .executive-director-card { align-items: flex-start; } .executive-director-badge { font-size: 8px; } .executive-history-row { flex-wrap: wrap; padding: 10px 0; } }
