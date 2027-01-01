@@ -1,6 +1,12 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
-type Committee = { id: string; name: string; description: string | null; status: "ACTIVE" | "INACTIVE"; activeMemberCount?: number };
+type Committee = { id: string; name: string; description: string | null; committeeTypeCode: string | null; status: "ACTIVE" | "INACTIVE"; activeMemberCount?: number };
+const committeeTypes = [
+  ["EVANGELISM", "Evangelização"], ["COMMUNICATION_INFORMATION", "Comunicação e Informação"],
+  ["FRATERNITY_ECUMENISM", "Fraternidade e Ecumenismo"], ["CULTURE", "Cultura"],
+  ["SOCIAL_COMMUNITY", "Assuntos Sociais e Comunitários"], ["RECREATION_SPORTS", "Recreio e Desporto"],
+  ["STUDIES_PROJECTS", "Estudos e Projectos"], ["ADOLESCENTS", "Coordenação dos Adolescentes"], ["OTHER", "Outra comissão"]
+] as const;
 type Participant = { id: string; fullName: string; email: string | null; status: string };
 type Assignment = { id: string; functionTitle: string | null; isLeader: boolean; status: string; joinedAt: string; participant: Participant };
 type CommitteeDetail = Committee & { members: Assignment[] };
@@ -27,6 +33,7 @@ export default function CommitteesPage({ accessToken, apiUrl }: Props) {
   const [modal, setModal] = useState<"create" | "edit" | "assign" | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [committeeTypeCode, setCommitteeTypeCode] = useState("");
   const [participantId, setParticipantId] = useState("");
   const [functionTitle, setFunctionTitle] = useState("");
   const [isLeader, setIsLeader] = useState(false);
@@ -52,15 +59,15 @@ export default function CommitteesPage({ accessToken, apiUrl }: Props) {
       .then(result => setParticipants(result.items)).catch(() => setParticipants([]));
   }, [apiUrl, accessToken]);
 
-  function openCreate() { setSelected(null); setName(""); setDescription(""); setError(""); setNotice(""); setModal("create"); }
-  function openEdit() { if (!selected) return; setName(selected.name); setDescription(selected.description ?? ""); setError(""); setModal("edit"); }
+  function openCreate() { setSelected(null); setName(""); setDescription(""); setCommitteeTypeCode(""); setError(""); setNotice(""); setModal("create"); }
+  function openEdit() { if (!selected) return; setName(selected.name); setDescription(selected.description ?? ""); setCommitteeTypeCode(selected.committeeTypeCode ?? ""); setError(""); setModal("edit"); }
   function openAssign() { setParticipantId(""); setFunctionTitle(""); setIsLeader(false); setError(""); setModal("assign"); }
 
   async function saveCommittee(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
     try {
       if (modal === "create") {
-        await api<Committee>(`${apiUrl}/committees`, accessToken, { method: "POST", body: JSON.stringify({ name, description }) });
+        await api<Committee>(`${apiUrl}/committees`, accessToken, { method: "POST", body: JSON.stringify({ name, description, committeeTypeCode: committeeTypeCode || null }) });
         setNotice("Comissão criada com sucesso.");
       } else if (selected) {
         await api<Committee>(`${apiUrl}/committees/${selected.id}`, accessToken, { method: "PATCH", body: JSON.stringify({ name, description }) });
@@ -151,6 +158,7 @@ export default function CommitteesPage({ accessToken, apiUrl }: Props) {
             <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving || !participantId}>{saving ? "A guardar..." : "Associar membro"}</button></div>
           </form> : <form onSubmit={saveCommittee}>
             <label htmlFor="committee-name">Nome da comissão *</label><input id="committee-name" autoFocus minLength={3} maxLength={140} required value={name} onChange={e => setName(e.target.value)} placeholder="Ex.: Comissão de Evangelização" />
+            <label htmlFor="committee-type">Classificação funcional</label><select id="committee-type" value={committeeTypeCode} onChange={e => setCommitteeTypeCode(e.target.value)}><option value="">Por classificar</option>{committeeTypes.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select><small>Esta classificação determina as sugestões de actividades apresentadas nas actualizações semanais.</small>
             <label htmlFor="committee-description">Descrição</label><textarea id="committee-description" maxLength={2000} rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder="Objectivos e responsabilidades da comissão..." />
             {error && <div className="error-message">{error}</div>}
             <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving}>{saving ? "A guardar..." : "Guardar comissão"}</button></div>
