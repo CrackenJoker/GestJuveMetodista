@@ -8,7 +8,8 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "migrate": "tsx src/database/migrate.ts",
-    "seed": "tsx src/database/seed.ts"
+    "seed": "tsx src/database/seed.ts",
+    "bootstrap": "tsx src/database/bootstrap.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
