@@ -17,6 +17,9 @@ export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {\n  
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [reportTemplate, setReportTemplate] = useState("DIRECTOR");
+  const [reportTheme, setReportTheme] = useState("");
+  const [scripture, setScripture] = useState("");
 
   const generate = useCallback(async () => {
     setLoading(true); setError("");
@@ -35,20 +38,46 @@ export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {\n  
 
   useEffect(() => { void generate(); }, [generate]);
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
     if (!report || !canExportSpreadsheet) return;
-    const rows = [["Entidade","Tipo","Actualizações aprovadas","Actividades","Planeadas","Realizadas","Adiadas","Canceladas","Participações"],
-      ...report.bySource.map(item => [item.name,item.sourceType === "COMMITTEE" ? "Comissão" : "Projecto",item.updates,item.activities,item.planned,item.completed,item.postponed,item.cancelled,item.participated])];
-    const csv = "\\uFEFF" + rows.map(row => row.map(value => `"${String(value).replace(/"/g,'""')}"`).join(";")).join("\\r\\n");
-    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); const link=document.createElement("a"); link.href=url; link.download=`relatorio-gestjuve-${start}-${end}.csv`; link.click(); URL.revokeObjectURL(url);
+    try {
+      const response = await fetch(`${apiUrl}/reports/export.csv?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!response.ok) throw new Error("Não tem permissão para exportar este relatório.");
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = `relatorio-gestjuve-${start}-${end}.csv`; link.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { setError(e instanceof Error ? e.message : "Falha ao exportar o relatório."); }
   };
   const printPdf = () => { if (report) window.print(); };
+  const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character);
+
   const exportWord = () => {
     if (!report) return;
-    const rows = report.bySource.map(item => `<tr><td>${item.name}</td><td>${item.sourceType === "COMMITTEE" ? "Comissão" : "Projecto"}</td><td>${item.activities}</td><td>${item.planned}</td><td>${item.completed}</td><td>${item.postponed}</td><td>${item.cancelled}</td></tr>`).join("");
-    const html = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:11pt;line-height:1.4}h1,h2,p.center{text-align:center}table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:6px}p{text-align:justify}</style></head><body><p class="center"><b>IGREJA METODISTA UNIDA<br>CONFERÊNCIA ANUAL DO OESTE DE ANGOLA<br>DISTRITO ECLESIÁSTICO DE LUANDA<br>DIRECÇÃO LOCAL DA JUVENTUDE</b></p><h1>RELATÓRIO DE ACTIVIDADES</h1><p class="center">Período: ${report.period.start} a ${report.period.end}</p><h2>1. Resumo geral</h2><p>Actualizações aprovadas: ${report.totals.updates}. Actividades: ${report.totals.activities}. Realizadas: ${report.totals.completed}. Planeadas: ${report.totals.planned}. Taxa de execução: ${report.executionRate}%.</p><h2>2. Actividades por comissão e projecto</h2><table><tr><th>Entidade</th><th>Tipo</th><th>Total</th><th>Planeadas</th><th>Realizadas</th><th>Adiadas</th><th>Canceladas</th></tr>${rows}</table><p>Os dados apresentados correspondem às actualizações semanais aprovadas pela Direcção. Os campos narrativos e institucionais devem ser completados pelo responsável, conforme o modelo oficial aplicável.</p><p>Luanda, ____ de ______________ de ______</p><p class="center">Pela Direcção / Comissão<br><br>____________________________<br>Nome e cargo</p></body></html>`;
-    const blob = new Blob(["\\ufeff", html], {type:"application/msword"});
-    const url=URL.createObjectURL(blob); const link=document.createElement("a"); link.href=url; link.download=`relatorio-gestjuve-${start}-${end}.doc`; link.click(); URL.revokeObjectURL(url);
+    const rows = report.bySource.map(item => `<tr><td>${escapeHtml(item.name)}</td><td>${item.sourceType === "COMMITTEE" ? "Comissão" : "Projecto"}</td><td>${item.activities}</td><td>${item.planned}</td><td>${item.completed}</td><td>${item.postponed}</td><td>${item.cancelled}</td><td>${item.participated}</td></tr>`).join("");
+    const title = reportTemplate === "DIRECTOR" ? "INFORME DA DIRECÇÃO" : reportTemplate === "SECRETARIAT" ? "RELATÓRIO DO SECRETARIADO" : reportTemplate === "TREASURY" ? "RELATÓRIO DA TESOURARIA" : "RELATÓRIO DA COMISSÃO";
+    const sections = reportTemplate === "DIRECTOR"
+      ? ["Saudações/Introdução", "Perfil da Organização", "Estado Geral e Funcional da Organização", "Acções, Programas e Projectos Desenvolvidos", "Participação e Visitas Recebidas", "Dificuldades", "Perspectivas", "Conclusão e Agradecimentos"]
+      : reportTemplate === "SECRETARIAT"
+      ? ["Saudações/Introdução", "Constituição do Corpo Directivo", "Trabalhos Desenvolvidos", "Correspondências e Reuniões", "Grau de Cumprimento de Actividades", "Participações e Frequência Média", "Resumo Financeiro e Património", "Dificuldades, Perspectivas e Conclusão"]
+      : reportTemplate === "TREASURY"
+      ? ["Introdução e Constituição", "Objectivos da Tesouraria", "Orçamento", "Trabalhos Desenvolvidos", "Movimento Financeiro", "Resumo Financeiro", "Grau de Cumprimento do Orçamento", "Estado Financeiro, Dificuldades e Conclusão"]
+      : ["Introdução/Saudação", "Constituição da Comissão", "Objectivos", "Actividades Programadas, Realizadas, Não Realizadas e Participadas", "Estado da Comissão", "Dificuldades", "Perspectivas/Propostas", "Caracterização, Conclusão e Agradecimentos"];
+    const sectionsHtml = sections.map((heading, index) => `<h2>${index + 1}. ${escapeHtml(heading)}</h2><p>[Completar esta secção com a informação institucional validada.]</p>`).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:2.2cm}body{font-family:Arial,sans-serif;font-size:11pt;line-height:1.4;color:#222}h1,.center{text-align:center}h1{font-size:14pt;margin:22px 0}h2{font-size:12pt;margin-top:20px}p{text-align:justify}table{width:100%;border-collapse:collapse;font-size:9pt;margin:12px 0}th,td{border:1px solid #555;padding:6px;text-align:left}th{background:#eee}.signature{text-align:center;margin-top:38px}</style></head><body>
+      <p class="center"><b>IGREJA METODISTA UNIDA<br>CONFERÊNCIA ANUAL DO OESTE DE ANGOLA<br>DISTRITO ECLESIÁSTICO DE LUANDA<br>INTENDÊNCIA ____________________<br>CARGO PASTORAL ____________________<br>DIRECÇÃO LOCAL DA JUVENTUDE</b></p>
+      <h1>${title}<br>À ASSEMBLEIA DE BALANÇO / ${new Date(end + "T12:00:00").getFullYear()}</h1>
+      <p><b>Texto bíblico:</b> ${escapeHtml(scripture || "[Inserir texto bíblico relacionado com o tema]")}</p><p class="center"><b>Tema:</b> ${escapeHtml(reportTheme || "[Inserir tema da organização]")}</p>
+      <p><b>Período em análise:</b> ${report.period.start} a ${report.period.end}</p>${sectionsHtml}
+      <h2>Quadro de actividades aprovadas</h2><p>Actualizações aprovadas: ${report.totals.updates}. Actividades registadas: ${report.totals.activities}. Realizadas: ${report.totals.completed}. Taxa de execução: ${report.executionRate}%.</p>
+      <table><thead><tr><th>Comissão/Projecto</th><th>Tipo</th><th>Total</th><th>Planeadas</th><th>Realizadas</th><th>Adiadas</th><th>Canceladas</th><th>Participadas</th></tr></thead><tbody>${rows}</tbody></table>
+      <h2>Conclusão e Agradecimentos</h2><p>[Registar a apreciação final, os resultados e os agradecimentos.]</p>
+      <p class="center"><b>${escapeHtml(reportTheme || "[Tema da organização]")}</b></p><p class="center">Luanda, ____ de ______________ de ______</p>
+      <p class="signature">Pela Direcção/Comissão<br><br>____________________________<br>Nome e cargo</p></body></html>`;
+    const blob = new Blob(["\\ufeff", html], { type: "application/msword" });
+    const url = URL.createObjectURL(blob); const link = document.createElement("a");
+    link.href = url; link.download = `relatorio-${reportTemplate.toLowerCase()}-${start}-${end}.doc`; link.click(); URL.revokeObjectURL(url);
   };
 
   return <div className="page-content reports-page">
@@ -57,6 +86,13 @@ export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {\n  
       <div><label htmlFor="report-start">Data inicial</label><input id="report-start" type="date" value={start} max={end} onChange={e => setStart(e.target.value)} /></div>
       <div><label htmlFor="report-end">Data final</label><input id="report-end" type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} /></div>
       <button type="button" className="primary-button" onClick={() => void generate()} disabled={loading}>{loading ? "A gerar..." : "Actualizar relatório"}</button>
+      <label className="report-template-field">Modelo do relatório
+        <select value={reportTemplate} onChange={e => setReportTemplate(e.target.value)}>
+          <option value="DIRECTOR">Informe da Direcção</option><option value="SECRETARIAT">Relatório do Secretariado</option><option value="TREASURY">Relatório da Tesouraria</option><option value="COMMITTEE">Relatório de Comissão/Projecto</option>
+        </select>
+      </label>
+      <label className="report-template-field">Tema da organização<input value={reportTheme} onChange={e => setReportTheme(e.target.value)} placeholder="Tema da organização" /></label>
+      <label className="report-template-field">Texto bíblico<input value={scripture} onChange={e => setScripture(e.target.value)} placeholder="Livro, capítulo e versículo" /></label>
       <button type="button" className="reports-export" onClick={exportWord} disabled={!report}>Exportar Word</button><button type="button" className="reports-export" onClick={printPdf} disabled={!report}>Gerar PDF</button>{canExportSpreadsheet && <button type="button" className="reports-export" onClick={exportCsv} disabled={!report}>Exportar Excel/CSV</button>}
     </section>
     {error && <div className="error-message" role="alert">{error}</div>}
