@@ -27,6 +27,12 @@ describe("HTTP foundation", () => {
     expect(response.body.error.code).toBe("AUTHENTICATION_REQUIRED");
   });
 
+  it("protects the projects API", async () => {
+    const response = await request(app).get("/api/v1/projects");
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("AUTHENTICATION_REQUIRED");
+  });
+
   it("protects the current-session endpoint", async () => {
     const response = await request(app).get("/api/v1/auth/me");
     expect(response.status).toBe(401);
