@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { Op, Transaction, WhereOptions } from "sequelize";
+import { Op, WhereOptions } from "sequelize";
 import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission } from "../auth/auth.middleware";
-import { Committee, CommitteeMember, OrganizationParticipant, sequelize } from "../models";
+import { Committee, CommitteeMember, OrganizationParticipant } from "../models";
+import { sequelize } from "../config/database";
 import { addCommitteeMemberSchema, createCommitteeSchema, listCommitteesSchema, updateCommitteeMemberSchema, updateCommitteeSchema } from "./committees.schemas";
 
 export const committeesRouter = Router();
