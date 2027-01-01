@@ -36,6 +36,7 @@ Create the PostgreSQL database and configure `.env` as described in [docs/databa
 
 ```bash
 npm run migrate --workspace server
+npm run seed --workspace server
 npm run dev
 ```
 
@@ -54,4 +55,4 @@ The frontend and backend are developed independently in `client/` and `server/`.
 
 ## Project status
 
-Initial foundation. Domain modules, database migrations, authentication and authorization will be implemented incrementally.
+Identity foundation is in place: core identity models, initial roles/permissions catalogue, login, access-token verification, refresh-token rotation and logout. Domain modules and resource-level authorization are the next implementation phase. The repository changes have not yet been built or tested against a live PostgreSQL instance.
