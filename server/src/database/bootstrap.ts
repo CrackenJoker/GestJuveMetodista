@@ -32,7 +32,7 @@ async function main() {
       const user = await User.create({ id: randomUUID(), fullName, email, passwordHash: await bcrypt.hash(password, 12), status: "ACTIVE", lastLoginAt: null }, { transaction });
       const organization = await Organization.create({ id: randomUUID(), name: organizationName, slug, status: "ACTIVE" }, { transaction });
       const membership = await Membership.create({ id: randomUUID(), organizationId: organization.id, userId: user.id, status: "ACTIVE", joinedAt: new Date() }, { transaction });
-      await UserRole.create({ id: randomUUID(), organizationId: organization.id, membershipId: membership.id, roleId: directorRole.id, isDirector: true, isActive: true }, { transaction });
+      await UserRole.create({ id: randomUUID(), organizationId: organization.id, membershipId: membership.id, roleId: directorRole.id, isDirector: true, isActive: true, assignedAt: new Date() }, { transaction });
       await sequelize.query("INSERT INTO organization_settings (id, organization_id) VALUES (gen_random_uuid(), :organizationId)", { replacements: { organizationId: organization.id }, transaction });
     });
     console.log("\nOrganização e Director criados com sucesso. Já pode iniciar sessão.\n");
