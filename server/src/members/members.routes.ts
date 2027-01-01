@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { Op } from "sequelize";
+import { Op, WhereOptions } from "sequelize";
 import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission } from "../auth/auth.middleware";
 import { OrganizationParticipant } from "../models";
@@ -14,9 +14,9 @@ membersRouter.get("/", requirePermission("members.read"), async (req, res) => {
   const parsed = listParticipantsSchema.safeParse(req.query);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Parâmetros de pesquisa inválidos.", details: parsed.error.flatten() } });
   const { q, status, page, pageSize } = parsed.data;
-  const where: Record<string, unknown> = { organizationId: req.auth!.organizationId };
+  const where: WhereOptions = { organizationId: req.auth!.organizationId };
   if (status !== "ALL") where.status = status;
-  if (q) where[Op.or as unknown as string] = [
+  if (q) where[Op.or] = [
     { fullName: { [Op.iLike]: `%${q}%` } },
     { email: { [Op.iLike]: `%${q}%` } },
     { phone: { [Op.iLike]: `%${q}%` } }
