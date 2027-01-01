@@ -160,7 +160,7 @@ weeklyUpdatesRouter.patch("/:id", requirePermission("weekly_updates.create"), as
   }
 });
 
-weeklyUpdatesRouter.post("/:id/submit", requirePermission("weekly_updates.submit"), async (req, res) => {
+weeklyUpdatesRouter.post("/:id/submit", requirePermission("weekly_updates.create"), async (req, res) => {
   try {
     const row = await sequelize.models.WeeklyUpdate.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId, createdBy: req.auth!.userId } });
     if (!row) return res.status(404).json({ success: false, error: { code: "WEEKLY_UPDATE_NOT_FOUND", message: "Actualização não encontrada." } });
