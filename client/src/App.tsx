@@ -294,7 +294,8 @@ export default function App() {
     (item.id !== "executive" || canViewExecutive) &&
     (item.id !== "members" || canViewMembers) &&
     (item.id !== "committees" || canViewCommittees) &&
-    (item.id !== "projects" || hasAssignedProjects || profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role)))
+    (item.id !== "projects" || hasAssignedProjects || profile.roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role))) &&
+    (item.id !== "weekly" || !profile.roles.some(role => ["ADMIN", "DIRECTOR", "VICE_DIRECTOR"].includes(role)))
   );
   const currentPage = visibleNavigation.find(item => item.id === activePage) ?? navigation[0];
 
