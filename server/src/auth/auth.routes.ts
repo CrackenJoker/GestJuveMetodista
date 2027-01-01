@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { randomUUID } from "node:crypto";
 import { loginSchema, refreshSchema } from "./auth.schemas";
 import * as authService from "./auth.service";
 import { authenticate } from "./auth.middleware";
@@ -22,7 +21,7 @@ authRouter.post("/refresh", async (req, res) => {
   const parsed = refreshSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Refresh token inválido." } });
   try {
-    const result = await authService.refresh(parsed.data.refreshToken);
+    const result = await authService.refresh(parsed.data.refreshToken, parsed.data.organizationSlug);
     return res.status(200).json({ success: true, data: result });
   } catch (error) {
     const e = error as Error & { statusCode?: number; code?: string };
