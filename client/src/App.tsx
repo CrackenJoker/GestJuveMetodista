@@ -311,6 +311,7 @@ export default function App() {
 
   return (
     <main className={`app-layout theme-${theme} ${sidebarHidden ? "sidebar-hidden" : ""} ${isCompactLayout ? "compact-layout" : ""}`}>
+      {isCompactLayout && !sidebarHidden && <button type="button" className="mobile-menu-backdrop" aria-label="Fechar menu" onClick={() => setSidebarHidden(true)} />}
       <aside className="sidebar">
         <div className="sidebar-brand"><span className="brand-symbol">GJ</span><span>GestJuve<span className="brand-muted">Metodista</span></span></div>
         <div className="org-switcher"><span className="org-avatar">{profile.organization.name.slice(0, 1).toUpperCase()}</span><span className="org-text"><strong>{profile.organization.name}</strong><small>{profile.organization.slug}</small></span><span className="chevron">⌄</span></div>
