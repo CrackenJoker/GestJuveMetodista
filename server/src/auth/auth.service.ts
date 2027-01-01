@@ -33,31 +33,67 @@ export async function login(input: LoginInput) {
   return { accessToken, refreshToken: await issueRefreshToken(user.id), user: { id: user.id, fullName: user.fullName, email: user.email }, organization: { id: organization.id, name: organization.name, slug: organization.slug }, roles };
 }
 export async function refresh(rawToken: string, organizationSlug: string) {
-  const stored = await RefreshToken.findOne({ where: { tokenHash: hashToken(rawToken) } });
-  if (!stored) throw Object.assign(new Error("Refresh token inválido."), { statusCode: 401, code: "INVALID_REFRESH_TOKEN" });
-  if (stored.revokedAt) {
-    await RefreshToken.update({ revokedAt: new Date() }, { where: { userId: stored.userId, revokedAt: null } });
-    throw Object.assign(new Error("Sessão revogada. Inicie sessão novamente."), { statusCode: 401, code: "REFRESH_TOKEN_REUSE" });
-  }
-  if (stored.expiresAt.getTime() <= Date.now()) {
-    await stored.update({ revokedAt: new Date() });
-    throw Object.assign(new Error("Sessão expirada."), { statusCode: 401, code: "REFRESH_TOKEN_EXPIRED" });
-  }
-  const user = await User.findOne({ where: { id: stored.userId, status: "ACTIVE" } });
-  const organization = await Organization.findOne({ where: { slug: organizationSlug, status: "ACTIVE" } });
-  if (!user || !organization) throw Object.assign(new Error("Conta ou organização indisponível."), { statusCode: 401, code: "SESSION_UNAVAILABLE" });
-  const membership = await Membership.findOne({ where: { userId: user.id, organizationId: organization.id, status: "ACTIVE" } });
-  if (!membership) throw Object.assign(new Error("Acesso à organização revogado."), { statusCode: 403, code: "ORGANIZATION_ACCESS_DENIED" });
-  const roles = await getActiveRoles(membership.id, organization.id);
-  const newRaw = randomUUID() + "." + randomUUID();
-  const replacementId = randomUUID();
-  const transaction = await RefreshToken.sequelize!.transaction();
-  try {
+  const outcome = await RefreshToken.sequelize!.transaction(async (transaction) => {
+    const stored = await RefreshToken.findOne({
+      where: { tokenHash: hashToken(rawToken) },
+      transaction,
+      lock: transaction.LOCK.UPDATE
+    });
+    if (!stored) return { error: "INVALID_REFRESH_TOKEN" as const };
+    if (stored.revokedAt) {
+      // A revoked token being presented again indicates possible token theft.
+      // Revoke all active sessions for this account as a defensive response.
+      await RefreshToken.update(
+        { revokedAt: new Date() },
+        { where: { userId: stored.userId, revokedAt: { [Op.is]: null } }, transaction }
+      );
+      return { error: "REFRESH_TOKEN_REUSE" as const };
+    }
+    if (stored.expiresAt.getTime() <= Date.now()) {
+      await stored.update({ revokedAt: new Date() }, { transaction });
+      return { error: "REFRESH_TOKEN_EXPIRED" as const };
+    }
+
+    const user = await User.findOne({ where: { id: stored.userId, status: "ACTIVE" }, transaction });
+    const organization = await Organization.findOne({ where: { slug: organizationSlug, status: "ACTIVE" }, transaction });
+    if (!user || !organization) return { error: "SESSION_UNAVAILABLE" as const };
+    const membership = await Membership.findOne({
+      where: { userId: user.id, organizationId: organization.id, status: "ACTIVE" },
+      transaction
+    });
+    if (!membership) return { error: "ORGANIZATION_ACCESS_DENIED" as const };
+
+    const roles = await getActiveRoles(membership.id, organization.id);
+    const newRaw = randomUUID() + "." + randomUUID();
+    const replacementId = randomUUID();
     await stored.update({ revokedAt: new Date(), replacedByTokenId: replacementId }, { transaction });
-    await RefreshToken.create({ id: replacementId, userId: user.id, tokenHash: hashToken(newRaw), expiresAt: new Date(Date.now() + REFRESH_TTL_MS), revokedAt: null, replacedByTokenId: null }, { transaction });
-    await transaction.commit();
-  } catch (error) { await transaction.rollback(); throw error; }
-  return { accessToken: signAccessToken({ sub: user.id, organizationId: organization.id, membershipId: membership.id, roles }), refreshToken: newRaw, roles };
+    await RefreshToken.create({
+      id: replacementId,
+      userId: user.id,
+      tokenHash: hashToken(newRaw),
+      expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+      revokedAt: null,
+      replacedByTokenId: null
+    }, { transaction });
+    return {
+      accessToken: signAccessToken({ sub: user.id, organizationId: organization.id, membershipId: membership.id, roles }),
+      refreshToken: newRaw,
+      roles
+    };
+  });
+
+  if ("error" in outcome) {
+    const errors = {
+      INVALID_REFRESH_TOKEN: [401, "Refresh token inválido."],
+      REFRESH_TOKEN_REUSE: [401, "Sessão revogada. Inicie sessão novamente."],
+      REFRESH_TOKEN_EXPIRED: [401, "Sessão expirada."],
+      SESSION_UNAVAILABLE: [401, "Conta ou organização indisponível."],
+      ORGANIZATION_ACCESS_DENIED: [403, "Acesso à organização revogado."]
+    } as const;
+    const [statusCode, message] = errors[outcome.error];
+    throw Object.assign(new Error(message), { statusCode, code: outcome.error });
+  }
+  return outcome;
 }
 export async function logout(rawToken: string): Promise<void> {
   await RefreshToken.update({ revokedAt: new Date() }, { where: { tokenHash: hashToken(rawToken), revokedAt: { [Op.is]: null } } });
