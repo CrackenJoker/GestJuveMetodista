@@ -218,6 +218,35 @@ RefreshToken.init({
   replacedByTokenId: { type: DataTypes.UUID, allowNull: true, field: "replaced_by_token_id" }
 }, { sequelize, tableName: "refresh_tokens", underscored: true, timestamps: true });
 
+
+export class WeeklyUpdate extends Model {
+  declare id: string; declare organizationId: string; declare sourceType: string; declare sourceId: string;
+  declare periodStart: string; declare periodEnd: string; declare activities: string; declare results: string;
+  declare difficulties: string | null; declare nextSteps: string | null; declare status: string;
+  declare submittedAt: Date | null; declare submittedBy: string | null; declare reviewedAt: Date | null;
+  declare reviewedBy: string | null; declare reviewComment: string | null; declare submittedSnapshot: object | null;
+  declare isLate: boolean; declare createdBy: string; declare createdAt: Date; declare updatedAt: Date;
+}
+WeeklyUpdate.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  sourceType: { type: DataTypes.STRING(20), allowNull: false, field: "source_type" },
+  sourceId: { type: DataTypes.UUID, allowNull: false, field: "source_id" },
+  periodStart: { type: DataTypes.DATEONLY, allowNull: false, field: "period_start" },
+  periodEnd: { type: DataTypes.DATEONLY, allowNull: false, field: "period_end" },
+  activities: { type: DataTypes.TEXT, allowNull: false }, results: { type: DataTypes.TEXT, allowNull: false },
+  difficulties: { type: DataTypes.TEXT, allowNull: true }, nextSteps: { type: DataTypes.TEXT, allowNull: true, field: "next_steps" },
+  status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "DRAFT" },
+  submittedAt: { type: DataTypes.DATE, allowNull: true, field: "submitted_at" },
+  submittedBy: { type: DataTypes.UUID, allowNull: true, field: "submitted_by" },
+  reviewedAt: { type: DataTypes.DATE, allowNull: true, field: "reviewed_at" },
+  reviewedBy: { type: DataTypes.UUID, allowNull: true, field: "reviewed_by" },
+  reviewComment: { type: DataTypes.TEXT, allowNull: true, field: "review_comment" },
+  submittedSnapshot: { type: DataTypes.JSONB, allowNull: true, field: "submitted_snapshot" },
+  isLate: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: "is_late" },
+  createdBy: { type: DataTypes.UUID, allowNull: false, field: "created_by" }
+}, { sequelize, tableName: "weekly_updates", underscored: true, timestamps: true });
+
 export function registerModelAssociations(): void {
   if (User.associations.memberships) return;
   User.hasMany(Membership, { foreignKey: "userId", as: "memberships" });
