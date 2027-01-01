@@ -25,3 +25,8 @@ export const listParticipantsSchema = z.object({
   page: z.coerce.number().int().min(1).max(100000).optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).optional().default(20)
 });
+
+export const createAccountSchema = z.object({
+  email: z.string().trim().email().max(254).transform(value => value.toLowerCase()),
+  temporaryPassword: z.string().min(12).max(128)
+});
