@@ -17,10 +17,10 @@ committeesRouter.get("/", requirePermission("committees.read"), async (req, res)
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Filtros inválidos." } });
   const where: WhereOptions = { organizationId: req.auth!.organizationId };
   if (parsed.data.status !== "ALL") where.status = parsed.data.status;
-  if (parsed.data.q) where[Op.or] = [
+  if (parsed.data.q) Object.assign(where, { [Op.or]: [
     { name: { [Op.iLike]: `%${parsed.data.q}%` } },
     { description: { [Op.iLike]: `%${parsed.data.q}%` } }
-  ];
+  ] });
   try {
     const rows = await Committee.findAll({
       where, attributes: committeeAttributes, order: [["name", "ASC"]],
