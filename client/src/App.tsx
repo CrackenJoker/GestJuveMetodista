@@ -208,82 +208,38 @@ export default function App() {
     let active = true;
     const roles = session?.profile.roles ?? [];
     if (!session) {
-      setHasAssignedProjects(false);
-      return;
-    }
-    if (roles.some(role => ["DIRECTOR", "VICE_DIRECTOR", "SECRETARY", "TREASURER"].includes(role))) {
-      setHasAssignedProjects(true);
-      return;
-    }
-    setHasAssignedProjects(false);
-    request<unknown[]>("/projects", { headers: { Authorization: `Bearer ${session.accessToken}` } })
-      .then(projects => { if (active) setHasAssignedProjects(projects.length > 0); })
-      .catch(() => { if (active) setHasAssignedProjects(false); });
-    return () => { active = false; };
-  }, [session?.accessToken, session?.profile.roles.join(",")]);
-
-  if (checkingSession) {
-    return <main className="loading-screen"><div className="loading-mark">GJ</div><span>A verificar a sua sessão...</span></main>;
-  }
-
-
-  if (pendingPasswordToken) {
     return (
-      <main className="auth-layout">
-        <section className="auth-main">
-          <div className="auth-card">
-            <div className="mobile-brand"><span className="brand-symbol">GJ</span> GestJuveMetodista</div>
-            <span className="eyebrow">PRIMEIRO ACESSO</span>
-            <h1>Defina a sua palavra-passe</h1>
-            <p className="auth-description">A conta {pendingEmail} foi criada com uma palavra-passe temporária. Altere-a para continuar.</p>
-            <form onSubmit={handleFirstPasswordChange}>
-              <label htmlFor="current-temporary-password">Palavra-passe temporária</label>
-              <input id="current-temporary-password" type="password" autoComplete="current-password" value={temporaryPassword} onChange={e => setTemporaryPassword(e.target.value)} required />
-              <label htmlFor="new-account-password">Nova palavra-passe</label>
-              <input id="new-account-password" type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={e => setNewPassword(e.target.value)} required />
-              <label htmlFor="confirm-account-password">Confirmar nova palavra-passe</label>
-              <input id="confirm-account-password" type="password" autoComplete="new-password" minLength={12} value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} required />
-              {error && <div className="error-message" role="alert">{error}</div>}
-              <button className="primary-button" type="submit" disabled={passwordChanging || newPassword.length < 12 || newPassword !== confirmNewPassword}>{passwordChanging ? "A actualizar..." : "Guardar nova palavra-passe"}</button>
-            </form>
-            <div className="auth-security"><span className="secure-dot" /> A alteração é obrigatória para aceder à plataforma</div>
-          </div>
-        </section>
-      </main>
-    );
-  }
-
-  if (!session) {
-    return (
-      <main className="auth-layout">
+      <main className="auth-layout auth-professional">
         <section className="auth-aside">
           <div className="aside-brand"><span className="brand-symbol">GJ</span><span>GestJuveMetodista</span></div>
-          <div className="aside-copy">
-            <span className="eyebrow light">GESTÃO · ORGANIZAÇÃO · SERVIÇO</span>
-            <h2>Uma juventude organizada constrói um futuro melhor.</h2>
-            <p>Uma plataforma para acompanhar pessoas, comissões, projectos e actividades da juventude metodista.</p>
+          <div className="auth-aside-content">
+            <span className="auth-institution-label">IGREJA METODISTA UNIDA</span>
+            <h2>Gestão da Juventude</h2>
+            <p>Plataforma de apoio à organização, acompanhamento e prestação de contas da Direcção Local da Juventude.</p>
+            <div className="auth-aside-rule" />
+            <span className="auth-aside-note">Acesso reservado a utilizadores autorizados.</span>
           </div>
-          <span className="aside-foot">Plataforma de Gestão Juvenil</span>
+          <span className="aside-foot">GestJuveMetodista · Angola</span>
         </section>
         <section className="auth-main">
           <div className="auth-card">
             <div className="mobile-brand"><span className="brand-symbol">GJ</span> GestJuveMetodista</div>
-            <span className="eyebrow">BEM-VINDO DE VOLTA</span>
+            <span className="eyebrow">ÁREA RESERVADA</span>
             <h1>Iniciar sessão</h1>
-            <p className="auth-description">Introduza os seus dados para aceder à sua organização.</p>
+            <p className="auth-description">Aceda com as credenciais da sua conta.</p>
             <form onSubmit={handleLogin}>
-              <label htmlFor="email">Endereço de email</label>
+              <label htmlFor="email">Email</label>
               <input id="email" type="email" autoComplete="username" placeholder="nome@exemplo.com" value={email} onChange={e => setEmail(e.target.value)} required />
               <label htmlFor="password">Palavra-passe</label>
-              <input id="password" type="password" autoComplete="current-password" placeholder="A sua palavra-passe" value={password} onChange={e => setPassword(e.target.value)} required />
-              <label htmlFor="organization">Organização</label>
-              <input id="organization" type="text" autoComplete="organization" placeholder="Identificador da organização" value={organizationSlug} onChange={e => setOrganizationSlug(e.target.value)} required />
+              <input id="password" type="password" autoComplete="current-password" placeholder="Introduza a sua palavra-passe" value={password} onChange={e => setPassword(e.target.value)} required />
+              <label htmlFor="organization">Código da organização</label>
+              <input id="organization" type="text" autoComplete="organization" placeholder="Ex.: jimu-can" value={organizationSlug} onChange={e => setOrganizationSlug(e.target.value)} required />
               {error && <div className="error-message" role="alert">{error}</div>}
-              <button className="primary-button" type="submit" disabled={loading}>{loading ? <><span className="spinner" /> A validar...</> : "Entrar na plataforma"}</button>
+              <button className="primary-button" type="submit" disabled={loading}>{loading ? <><span className="spinner" /> A validar credenciais...</> : "Entrar"}</button>
             </form>
-            <div className="auth-security"><span className="secure-dot" /> Ligação ao servidor protegida</div>
+            <div className="auth-security"><span className="secure-dot" /> Acesso protegido · Não partilhe as suas credenciais.</div>
           </div>
-          <span className="auth-copyright">© {new Date().getFullYear()} GestJuveMetodista</span>
+          <span className="auth-copyright">© {new Date().getFullYear()} GestJuveMetodista. Todos os direitos reservados.</span>
         </section>
       </main>
     );
