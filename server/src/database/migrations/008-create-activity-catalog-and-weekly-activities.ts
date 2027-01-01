@@ -72,6 +72,7 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
   `);
   await queryInterface.addColumn("weekly_updates", "legacy_activities", { type: DataTypes.TEXT, allowNull: true });
   await queryInterface.sequelize.query("UPDATE weekly_updates SET legacy_activities = activities");
+  await queryInterface.addConstraint("weekly_updates", { fields: ["organization_id", "id"], type: "unique", name: "uq_weekly_update_org_id" });
   await queryInterface.createTable("weekly_activities", {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: literal("gen_random_uuid()") },
     organization_id: { type: DataTypes.UUID, allowNull: false, references: { model: "organizations", key: "id" }, onDelete: "RESTRICT" },
@@ -156,6 +157,7 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
 export async function down(queryInterface: QueryInterface): Promise<void> {
   await queryInterface.dropTable("weekly_activity_collaborators");
   await queryInterface.dropTable("weekly_activities");
+  await queryInterface.removeConstraint("weekly_updates", "uq_weekly_update_org_id");
   await queryInterface.removeColumn("weekly_updates", "legacy_activities");
   await queryInterface.dropTable("activity_catalog");
   await queryInterface.sequelize.query("ALTER TABLE committees DROP CONSTRAINT IF EXISTS ck_committee_type_code");
