@@ -385,3 +385,32 @@ button:focus-visible, input:focus-visible { outline: 3px solid rgba(59, 105, 148
 @media (max-width: 1000px) { .weekly-create-layout { grid-template-columns: minmax(0,1fr) 240px; } .weekly-overview { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 760px) { .weekly-create-layout { grid-template-columns: 1fr; } .weekly-side-panel { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 560px) { .weekly-page { padding-top: 22px; } .weekly-heading-mark { display: none; } .weekly-overview { gap: 8px; } .weekly-overview-item { padding: 10px; } .weekly-overview-item small { font-size: 8px; } .weekly-tabs { overflow-x: auto; } .weekly-tabs button { flex: 0 0 auto; } .weekly-form-panel,.weekly-list-panel { padding: 15px; } .weekly-field-grid,.weekly-review-content { grid-template-columns: 1fr; } .weekly-side-panel { grid-template-columns: 1fr; } .weekly-form-actions { align-items: flex-start; flex-direction: column; } .weekly-form-actions .primary-button { width: 100%; } .weekly-record { flex-wrap: wrap; } .weekly-submit-button { margin-left: 49px; } .weekly-review-card-head { flex-direction: column; } .weekly-review-actions { align-items: stretch; flex-wrap: wrap; } .weekly-review-actions input { flex-basis: 100%; } .weekly-review-actions button { flex: 1; } }
+
+
+/* Reports module */
+.reports-page { padding-top: 32px; }
+.reports-filter { display:flex; align-items:flex-end; flex-wrap:wrap; gap:11px; margin:0 0 17px; padding:15px; border:1px solid #e7edf2; border-radius:9px; background:#fff; }
+.reports-filter > div { display:flex; flex-direction:column; gap:6px; }
+.reports-filter label { color:#617487; font-size:9px; font-weight:700; }
+.reports-filter input { height:38px; padding:0 10px; border:1px solid #e0e7ed; border-radius:6px; color:#43576b; font-size:10px; }
+.reports-filter .primary-button { width:auto; min-height:38px; margin:0; padding:0 14px; font-size:10px; }
+.reports-export { height:38px; padding:0 13px; border:1px solid #dfe7ee; border-radius:6px; background:#fff; color:#4e718e; font-size:10px; font-weight:700; cursor:pointer; }
+.reports-export:disabled { opacity:.45; cursor:not-allowed; }
+.reports-note { margin:0 0 13px; color:#8391a0; font-size:10px; }
+.reports-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; }
+.reports-metrics article { display:flex; min-height:95px; flex-direction:column; justify-content:center; gap:9px; padding:15px; border:1px solid #e8edf2; border-radius:9px; background:#fff; }
+.reports-metrics small { color:#8794a1; font-size:9px; }
+.reports-metrics strong { color:#354b60; font-family:Manrope,sans-serif; font-size:23px; }
+.reports-status-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; margin:13px 0 20px; }
+.reports-status-grid > div { display:flex; flex-direction:column; gap:7px; padding:13px; border:1px solid #e8edf2; border-radius:8px; background:#fff; }
+.reports-status-grid span { color:#8794a1; font-size:9px; }
+.reports-status-grid strong { color:#52677b; font-size:17px; }
+.reports-table-panel { padding:17px; border:1px solid #e8edf2; border-radius:9px; background:#fff; }
+.reports-table-wrap { overflow-x:auto; }
+.reports-table { width:100%; border-collapse:collapse; color:#607386; font-size:10px; text-align:left; }
+.reports-table th { padding:11px 9px; background:#f7f9fb; color:#718294; font-size:9px; font-weight:700; white-space:nowrap; }
+.reports-table td { padding:12px 9px; border-bottom:1px solid #edf0f3; white-space:nowrap; }
+.reports-table td:first-child { color:#40566b; font-weight:700; }
+.reports-empty { padding:45px; color:#8794a1; text-align:center; font-size:11px; }
+@media(max-width:760px) { .reports-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .reports-status-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:520px) { .reports-filter { align-items:stretch; flex-direction:column; } .reports-filter > div,.reports-filter input,.reports-filter .primary-button,.reports-export { width:100%; } .reports-status-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
