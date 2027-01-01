@@ -1,13 +1,14 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import { env } from "./config/env";
 
 export const app = express();
 
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors({
-  origin: process.env.CLIENT_URL ?? "http://localhost:5173",
+  origin: env.CLIENT_URL,
   credentials: true
 }));
 app.use(express.json({ limit: "1mb" }));
