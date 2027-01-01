@@ -12,14 +12,14 @@ const permissionDefinitions = [
   "organization.read", "organization.manage", "members.read", "members.manage",
   "committees.read", "committees.manage", "projects.read", "projects.manage",
   "weekly_updates.create", "weekly_updates.submit", "weekly_updates.review",
-  "reports.read", "reports.generate", "users.manage", "audit.read"
+  "reports.read", "reports.generate", "users.manage", "audit.read", "executive.read", "executive.manage"
 ] as const;
 
 const rolePermissions: Record<(typeof roleDefinitions)[number][0], readonly string[]> = {
   DIRECTOR: permissionDefinitions,
-  VICE_DIRECTOR: ["organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.create", "weekly_updates.submit", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read"],
-  SECRETARY: ["organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read", "reports.generate"],
-  TREASURER: ["organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "reports.read"],
+  VICE_DIRECTOR: ["executive.read", "organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.create", "weekly_updates.submit", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read"],
+  SECRETARY: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read", "reports.generate"],
+  TREASURER: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "reports.read"],
   COMMITTEE_SECRETARY: ["members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
   PROJECT_COORDINATOR: ["projects.read", "projects.manage", "committees.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
   COLLABORATOR: ["projects.read", "committees.read", "weekly_updates.create"]
