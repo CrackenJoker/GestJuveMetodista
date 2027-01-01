@@ -12,7 +12,7 @@ type Profile = {
 };
 type StoredSession = {
   accessToken: string;
-  refreshToken: string;
+  refreshToken: string | null;
   organizationSlug: string;
   profile: Profile;
 };
@@ -83,7 +83,7 @@ export default function App() {
   const [activePage, setActivePage] = useState("overview");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [checkingSession, setCheckingSession] = useState(true);
+  const [checkingSession, setCheckingSession] = useState(true);\n  const [pendingPasswordToken, setPendingPasswordToken] = useState<string | null>(null);\n  const [pendingEmail, setPendingEmail] = useState("");\n  const [temporaryPassword, setTemporaryPassword] = useState("");\n  const [newPassword, setNewPassword] = useState("");\n  const [confirmNewPassword, setConfirmNewPassword] = useState("");\n  const [passwordChanging, setPasswordChanging] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -123,7 +123,7 @@ export default function App() {
     setError("");
     setLoading(true);
     try {
-      const result = await request<Omit<StoredSession, "profile" | "organizationSlug"> & { organization: { slug: string } }>("/auth/login", {
+      const result = await request<Omit<StoredSession, "profile" | "organizationSlug"> & { organization: { slug: string }; mustChangePassword: boolean; user: Profile["user"] }>("/auth/login", {
         method: "POST",
         body: JSON.stringify({ email: email.trim(), password, organizationSlug: organizationSlug.trim().toLowerCase() })
       });
@@ -144,6 +144,28 @@ export default function App() {
     }
   }
 
+
+  async function handleFirstPasswordChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError("");
+    if (newPassword.length < 12) { setError("A nova palavra-passe deve ter pelo menos 12 caracteres."); return; }
+    if (newPassword !== confirmNewPassword) { setError("A confirmação da palavra-passe não corresponde."); return; }
+    if (!pendingPasswordToken) return;
+    setPasswordChanging(true);
+    try {
+      const tokens = await request<{ accessToken: string; refreshToken: string; organization: { slug: string } }>("/auth/change-password", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${pendingPasswordToken}` },
+        body: JSON.stringify({ currentPassword: temporaryPassword, newPassword })
+      });
+      const profile = await fetchProfile(tokens.accessToken);
+      const next: StoredSession = { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, organizationSlug: tokens.organization.slug, profile };
+      saveSession(next); setSession(next); setPendingPasswordToken(null);
+      setTemporaryPassword(""); setNewPassword(""); setConfirmNewPassword("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível alterar a palavra-passe.");
+    } finally { setPasswordChanging(false); }
+  }
+
   async function handleLogout() {
     const current = session;
     saveSession(null);
@@ -162,6 +184,33 @@ export default function App() {
 
   if (checkingSession) {
     return <main className="loading-screen"><div className="loading-mark">GJ</div><span>A verificar a sua sessão...</span></main>;
+  }
+
+
+  if (pendingPasswordToken) {
+    return (
+      <main className="auth-layout">
+        <section className="auth-main">
+          <div className="auth-card">
+            <div className="mobile-brand"><span className="brand-symbol">GJ</span> GestJuveMetodista</div>
+            <span className="eyebrow">PRIMEIRO ACESSO</span>
+            <h1>Defina a sua palavra-passe</h1>
+            <p className="auth-description">A conta {pendingEmail} foi criada com uma palavra-passe temporária. Altere-a para continuar.</p>
+            <form onSubmit={handleFirstPasswordChange}>
+              <label htmlFor="current-temporary-password">Palavra-passe temporária</label>
+              <input id="current-temporary-password" type="password" autoComplete="current-password" value={temporaryPassword} onChange={e => setTemporaryPassword(e.target.value)} required />
+              <label htmlFor="new-account-password">Nova palavra-passe</label>
+              <input id="new-account-password" type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={e => setNewPassword(e.target.value)} required />
+              <label htmlFor="confirm-account-password">Confirmar nova palavra-passe</label>
+              <input id="confirm-account-password" type="password" autoComplete="new-password" minLength={12} value={confirmNewPassword} onChange={e => setConfirmNewPassword(e.target.value)} required />
+              {error && <div className="error-message" role="alert">{error}</div>}
+              <button className="primary-button" type="submit" disabled={passwordChanging || newPassword.length < 12 || newPassword !== confirmNewPassword}>{passwordChanging ? "A actualizar..." : "Guardar nova palavra-passe"}</button>
+            </form>
+            <div className="auth-security"><span className="secure-dot" /> A alteração é obrigatória para aceder à plataforma</div>
+          </div>
+        </section>
+      </main>
+    );
   }
 
   if (!session) {
@@ -225,7 +274,7 @@ export default function App() {
 
       <section className="workspace">
         <header className="topbar"><div className="breadcrumb">GestJuveMetodista <span>/</span> {currentPage.label}</div><div className="topbar-right"><span className="environment-tag"><i /> Desenvolvimento</span><div className="user-menu"><span className="user-avatar">{firstName.slice(0, 1).toUpperCase()}</span><span className="user-menu-text"><strong>{profile.user.fullName}</strong><small>{profile.roles.join(" · ") || "Membro"}</small></span><button type="button" className="logout-button" onClick={handleLogout}>Sair</button></div></div></header>
-        {activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "weekly" ? <WeeklyUpdatesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : <div className="page-content">
+        {activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} canManageAccounts={profile.roles.includes("DIRECTOR")} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : activePage === "weekly" ? <WeeklyUpdatesPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : <div className="page-content">
           <div className="page-heading"><div><span className="eyebrow">PAINEL DE CONTROLO</span><h1>Bom dia, {firstName}.</h1><p>Bem-vindo ao espaço de gestão da sua organização.</p></div><div className="today-chip">{new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(new Date())}</div></div>
           <section className="welcome-banner"><div><span className="banner-label">ORGANIZAÇÃO ACTIVA</span><h2>{profile.organization.name}</h2><p>O seu acesso está activo. A partir daqui poderá acompanhar a actividade da organização à medida que os módulos forem disponibilizados.</p></div><div className="banner-emblem">GJ</div></section>
           <div className="section-title"><div><h2>Área de trabalho</h2><p>Os módulos do sistema serão activados por etapas.</p></div></div>
