@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-type Props = { accessToken: string; apiUrl: string };
+type Props = { accessToken: string; apiUrl: string; roles: string[] };
 type Report = {
   period: { start: string; end: string };
   totals: { updates: number; activities: number; planned: number; completed: number; postponed: number; cancelled: number; participated: number; worships: number };
@@ -10,7 +10,7 @@ type Report = {
 };
 type Envelope<T> = { success: boolean; data?: T; error?: { message?: string } };
 
-export default function ReportsPage({ accessToken, apiUrl }: Props) {
+export default function ReportsPage({ accessToken, apiUrl, roles }: Props) {\n  const canExportSpreadsheet = roles.some(role => ["SECRETARY", "TREASURER"].includes(role));
   const today = new Date();
   const [start, setStart] = useState(`${today.getFullYear()}-01-01`);
   const [end, setEnd] = useState(today.toISOString().slice(0, 10));
@@ -35,15 +35,13 @@ export default function ReportsPage({ accessToken, apiUrl }: Props) {
 
   useEffect(() => { void generate(); }, [generate]);
 
-  const csv = () => {
+  const printPdf = () => { if (report) window.print(); };
+  const exportWord = () => {
     if (!report) return;
-    const rows = [
-      ["Entidade", "Tipo", "Actualizações aprovadas", "Actividades", "Planeadas", "Realizadas", "Adiada", "Canceladas", "Participações"],
-      ...report.bySource.map(item => [item.name, item.sourceType === "COMMITTEE" ? "Comissão" : "Projecto", item.updates, item.activities, item.planned, item.completed, item.postponed, item.cancelled, item.participated])
-    ];
-    const content = "\uFEFF" + rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(";")).join("\r\n");
-    const url = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
-    const link = document.createElement("a"); link.href = url; link.download = `relatorio-gestjuve-${start}-${end}.csv`; link.click(); URL.revokeObjectURL(url);
+    const rows = report.bySource.map(item => `<tr><td>${item.name}</td><td>${item.sourceType === "COMMITTEE" ? "Comissão" : "Projecto"}</td><td>${item.activities}</td><td>${item.planned}</td><td>${item.completed}</td><td>${item.postponed}</td><td>${item.cancelled}</td></tr>`).join("");
+    const html = `<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial;font-size:11pt;line-height:1.4}h1,h2,p.center{text-align:center}table{width:100%;border-collapse:collapse}td,th{border:1px solid #555;padding:6px}p{text-align:justify}</style></head><body><p class="center"><b>IGREJA METODISTA UNIDA<br>CONFERÊNCIA ANUAL DO OESTE DE ANGOLA<br>DISTRITO ECLESIÁSTICO DE LUANDA<br>DIRECÇÃO LOCAL DA JUVENTUDE</b></p><h1>RELATÓRIO DE ACTIVIDADES</h1><p class="center">Período: ${report.period.start} a ${report.period.end}</p><h2>1. Resumo geral</h2><p>Actualizações aprovadas: ${report.totals.updates}. Actividades: ${report.totals.activities}. Realizadas: ${report.totals.completed}. Planeadas: ${report.totals.planned}. Taxa de execução: ${report.executionRate}%.</p><h2>2. Actividades por comissão e projecto</h2><table><tr><th>Entidade</th><th>Tipo</th><th>Total</th><th>Planeadas</th><th>Realizadas</th><th>Adiadas</th><th>Canceladas</th></tr>${rows}</table><p>Os dados apresentados correspondem às actualizações semanais aprovadas pela Direcção. Os campos narrativos e institucionais devem ser completados pelo responsável, conforme o modelo oficial aplicável.</p><p>Luanda, ____ de ______________ de ______</p><p class="center">Pela Direcção / Comissão<br><br>____________________________<br>Nome e cargo</p></body></html>`;
+    const blob = new Blob(["\\ufeff", html], {type:"application/msword"});
+    const url=URL.createObjectURL(blob); const link=document.createElement("a"); link.href=url; link.download=`relatorio-gestjuve-${start}-${end}.doc`; link.click(); URL.revokeObjectURL(url);
   };
 
   return <div className="page-content reports-page">
@@ -52,7 +50,7 @@ export default function ReportsPage({ accessToken, apiUrl }: Props) {
       <div><label htmlFor="report-start">Data inicial</label><input id="report-start" type="date" value={start} max={end} onChange={e => setStart(e.target.value)} /></div>
       <div><label htmlFor="report-end">Data final</label><input id="report-end" type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} /></div>
       <button type="button" className="primary-button" onClick={() => void generate()} disabled={loading}>{loading ? "A gerar..." : "Actualizar relatório"}</button>
-      <button type="button" className="reports-export" onClick={csv} disabled={!report}>Exportar Excel/CSV</button>
+      <button type="button" className="reports-export" onClick={exportWord} disabled={!report}>Exportar Word</button><button type="button" className="reports-export" onClick={printPdf} disabled={!report}>Gerar PDF</button>{canExportSpreadsheet && <button type="button" className="reports-export" disabled={!report}>Exportar Excel/CSV</button>}
     </section>
     {error && <div className="error-message" role="alert">{error}</div>}
     {loading && !report ? <div className="reports-empty">A preparar os indicadores...</div> : report && <>
