@@ -91,7 +91,7 @@ financeRouter.patch("/budgets/:id/status",async(req,res,next)=>{
 
 financeRouter.get("/transactions",canRead,async(req,res)=>{
  const {from,to}=dateRange(req);const status=String(req.query.status||"ALL"),direction=String(req.query.direction||"ALL");
- try{const rows=await select<Row>(`SELECT t.id,t.direction,t.category,t.description,t.amount,t.transaction_date AS "transactionDate",t.payment_method AS "paymentMethod",t.reference_number AS "referenceNumber",t.counterparty,t.proof_reference AS "proofReference",t.notes,t.status,t.submitted_at AS "submittedAt",t.approved_at AS "approvedAt",a.name AS "accountName",p.full_name AS "participantName",t.contribution_id AS "contributionId",t.account_id AS "accountId",t.created_by AS "createdBy"
+ try{const rows=await select<Row>(`SELECT t.id,t.direction,t.category,t.description,t.amount,t.transaction_date AS "transactionDate",t.payment_method AS "paymentMethod",t.reference_number AS "referenceNumber",t.counterparty,t.proof_reference AS "proofReference",t.notes,t.status,t.submitted_at AS "submittedAt",t.approved_at AS "approvedAt",a.name AS "accountName",p.full_name AS "participantName",t.contribution_id AS "contributionId",t.budget_line_id AS "budgetLineId",t.account_id AS "accountId",t.created_by AS "createdBy"
  FROM finance_transactions t JOIN finance_accounts a ON a.id=t.account_id LEFT JOIN organization_participants p ON p.id=t.participant_id AND p.organization_id=t.organization_id
  WHERE t.organization_id=:org AND t.transaction_date BETWEEN :from AND :to AND (:status='ALL' OR t.status=:status) AND (:direction='ALL' OR t.direction=:direction)
  ORDER BY t.transaction_date DESC,t.created_at DESC LIMIT 500`,{org:req.auth!.organizationId,from,to,status,direction});
