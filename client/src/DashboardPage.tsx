@@ -38,6 +38,8 @@ export default function DashboardPage({ accessToken, apiUrl, organizationName, r
   const t = data?.totals;
   const cards = [
     ["Actividades registadas", t?.activities ?? 0],
+    ["Taxa de execução", `${Math.round(((t?.completed ?? 0) / Math.max(1, (t?.completed ?? 0) + (t?.planned ?? 0))) * 100)}%`],
+    ["Actualizações atrasadas", t?.lateUpdates ?? 0],
     ["Realizadas", t?.completed ?? 0],
     ["Planeadas", t?.planned ?? 0],
     ["Aguardam aprovação", t?.submitted ?? 0],
