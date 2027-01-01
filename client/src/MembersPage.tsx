@@ -2,10 +2,10 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type Member = {
   id: string; fullName: string; email: string | null; phone: string | null;
-  status: "ACTIVE" | "INACTIVE"; joinedAt: string; createdAt: string;
+  status: "ACTIVE" | "INACTIVE"; membershipId: string | null; joinedAt: string; createdAt: string;
 };
 type PageResult = { items: Member[]; pagination: { page: number; pageSize: number; totalItems: number; totalPages: number } };
-type Props = { accessToken: string; apiUrl: string };
+type Props = { accessToken: string; apiUrl: string; canManageAccounts: boolean };
 type Draft = { fullName: string; email: string; phone: string };
 
 async function api<T>(url: string, token: string, init?: RequestInit): Promise<T> {
@@ -20,7 +20,7 @@ async function api<T>(url: string, token: string, init?: RequestInit): Promise<T
 
 const emptyDraft: Draft = { fullName: "", email: "", phone: "" };
 
-export default function MembersPage({ accessToken, apiUrl }: Props) {
+export default function MembersPage({ accessToken, apiUrl, canManageAccounts }: Props) {
   const [members, setMembers] = useState<Member[]>([]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
@@ -33,7 +33,7 @@ export default function MembersPage({ accessToken, apiUrl }: Props) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Member | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);\n  const [accountMember, setAccountMember] = useState<Member | null>(null);\n  const [accountEmail, setAccountEmail] = useState("");\n  const [temporaryPassword, setTemporaryPassword] = useState("");\n  const [accountSaving, setAccountSaving] = useState(false);
 
   const loadMembers = useCallback(async () => {
     setLoading(true);
@@ -84,7 +84,31 @@ export default function MembersPage({ accessToken, apiUrl }: Props) {
     }
   }
 
-  async function toggleStatus(member: Member) {
+
+  function openAccount(member: Member) {
+    setAccountMember(member); setAccountEmail(member.email ?? ""); setTemporaryPassword("");
+    setError(""); setNotice("");
+  }
+
+  async function createAccount(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!accountMember) return;
+    setAccountSaving(true); setError(""); setNotice("");
+    try {
+      await api<{ userId: string; email: string; mustChangePassword: boolean }>(
+        `${apiUrl}/members/${accountMember.id}/account`, accessToken,
+        { method: "POST", body: JSON.stringify({ email: accountEmail.trim(), temporaryPassword }) }
+      );
+      setAccountMember(null); setTemporaryPassword("");
+      setNotice(`Conta criada para ${accountMember.fullName}. No primeiro acesso, será obrigatório definir uma nova palavra-passe.`);
+      await loadMembers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível criar a conta.");
+    } finally {
+      setAccountSaving(false);
+    }
+  }
+\n  async function toggleStatus(member: Member) {
     setError(""); setNotice("");
     try {
       await api<Member>(`${apiUrl}/members/${member.id}`, accessToken, {
@@ -122,13 +146,27 @@ export default function MembersPage({ accessToken, apiUrl }: Props) {
                   <td>{member.phone ?? "—"}</td>
                   <td>{new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(member.joinedAt))}</td>
                   <td><span className={`member-status ${member.status.toLowerCase()}`}>{member.status === "ACTIVE" ? "Activo" : "Inactivo"}</span></td>
-                  <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button><button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div></td>
+                  <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>
                 </tr>)}
             </tbody>
           </table>
         </div>
         <div className="members-pagination"><span>{totalItems === 0 ? "0 registos" : `A mostrar ${(page - 1) * 10 + 1}–${Math.min(page * 10, totalItems)} de ${totalItems}`}</span><div><button type="button" disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}>Anterior</button><span>Página {page} de {Math.max(totalPages, 1)}</span><button type="button" disabled={page >= totalPages || loading} onClick={() => setPage(value => value + 1)}>Seguinte</button></div></div>
       </section>
+
+      {accountMember && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setAccountMember(null); }}>
+        <section className="member-modal" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+          <div className="modal-heading"><div><span className="eyebrow">CREDENCIAIS DE ACESSO</span><h2 id="account-modal-title">Criar conta de utilizador</h2></div><button type="button" className="modal-close" onClick={() => setAccountMember(null)} aria-label="Fechar">×</button></div>
+          <p className="modal-description">A conta será criada para <strong>{accountMember.fullName}</strong>. Defina uma palavra-passe temporária e entregue-a ao titular por um canal seguro.</p>
+          <form onSubmit={createAccount}>
+            <label htmlFor="account-email">Email de acesso *</label><input id="account-email" type="email" required maxLength={254} value={accountEmail} onChange={e => setAccountEmail(e.target.value)} placeholder="nome@exemplo.com" />
+            <label htmlFor="temporary-password">Palavra-passe temporária *</label><input id="temporary-password" type="password" required minLength={12} maxLength={128} autoComplete="new-password" value={temporaryPassword} onChange={e => setTemporaryPassword(e.target.value)} placeholder="Mínimo de 12 caracteres" />
+            <p className="modal-description">No primeiro login, o utilizador será obrigado a alterar esta palavra-passe antes de aceder à plataforma.</p>
+            {error && <div className="error-message" role="alert">{error}</div>}
+            <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setAccountMember(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={accountSaving || temporaryPassword.length < 12}>{accountSaving ? "A criar..." : "Criar conta"}</button></div>
+          </form>
+        </section>
+      </div>}
       {modalOpen && <div className="modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setModalOpen(false); }}>
         <section className="member-modal" role="dialog" aria-modal="true" aria-labelledby="member-modal-title">
           <div className="modal-heading"><div><span className="eyebrow">DADOS DO MEMBRO</span><h2 id="member-modal-title">{editing ? "Editar membro" : "Novo membro"}</h2></div><button type="button" className="modal-close" onClick={() => setModalOpen(false)} aria-label="Fechar">×</button></div>
