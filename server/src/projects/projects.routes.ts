@@ -39,7 +39,7 @@ projectsRouter.get("/", requirePermission("projects.read"), async (req, res) => 
     if (req.query.scope === "weekly-update" || !canSeeAllProjects(req.auth!.roles)) {
       const participant = await OrganizationParticipant.findOne({ where: { organizationId: req.auth!.organizationId, membershipId: req.auth!.membershipId, status: "ACTIVE" }, attributes: ["id"] });
       if (!participant) return res.json({ success: true, data: [] });
-      const assignments = await ProjectMember.findAll({ where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" }, attributes: ["projectId"] });
+      const assignments = await ProjectMember.findAll({ where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE", assignmentRole: "COORDINATOR" }, attributes: ["projectId"] });
       const ids = assignments.map(item => item.projectId);
       where.id = { [Op.in]: ids };
     }
