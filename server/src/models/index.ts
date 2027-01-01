@@ -64,7 +64,7 @@ RolePermission.init({
 
 export class UserRole extends Model {
   declare id: string; declare organizationId: string; declare membershipId: string;
-  declare roleId: string; declare isDirector: boolean; declare isActive: boolean;
+  declare roleId: string; declare isDirector: boolean; declare isActive: boolean; declare assignedAt: Date;
 }
 UserRole.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
@@ -72,7 +72,8 @@ UserRole.init({
   membershipId: { type: DataTypes.UUID, allowNull: false, field: "membership_id" },
   roleId: { type: DataTypes.UUID, allowNull: false, field: "role_id" },
   isDirector: { type: DataTypes.BOOLEAN, allowNull: false, field: "is_director" },
-  isActive: { type: DataTypes.BOOLEAN, allowNull: false, field: "is_active" }
+  isActive: { type: DataTypes.BOOLEAN, allowNull: false, field: "is_active" },
+  assignedAt: { type: DataTypes.DATE, allowNull: false, field: "assigned_at", defaultValue: DataTypes.NOW }
 }, { sequelize, tableName: "user_roles", underscored: true, timestamps: true });
 
 export class RefreshToken extends Model {
