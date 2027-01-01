@@ -30,14 +30,15 @@ Copy `.env.example` to `.env` and configure the database and secrets.
 
 ```bash
 npm install
-npm run install:all
 ```
 
-### Run
+Create the PostgreSQL database and configure `.env` as described in [docs/database-setup.md](docs/database-setup.md). Then run:
 
 ```bash
+npm run migrate --workspace server
 npm run dev
 ```
+
 
 The frontend and backend are developed independently in `client/` and `server/`.
 
