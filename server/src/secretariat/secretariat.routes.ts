@@ -21,7 +21,7 @@ const memberSchema = z.object({
   membershipCategory: z.enum(["CATECHUMEN","EFFECTIVE","APPROVED"]).default("EFFECTIVE"),
   membershipState: z.enum(["ACTIVE","INACTIVE","TRANSFERRED","DECEASED"]).default("ACTIVE"),
   educationLevel: nullableText(80), schoolClass: nullableText(100),
-  employmentStatus: z.enum(["STUDENT","EMPLOYED","SELF_EMPLOYED","UNEMPLOYED","OTHER"]).optional().nullable(),
+  employmentStatus: z.union([z.enum(["STUDENT","EMPLOYED","SELF_EMPLOYED","UNEMPLOYED","OTHER"]),z.literal("")]).optional().transform(v=>v||null),
   profession: nullableText(120), membershipNumber: nullableText(40), notes: nullableText(3000),
   joinedAt: z.union([z.string().datetime(), z.string().date()]).optional()
 });
