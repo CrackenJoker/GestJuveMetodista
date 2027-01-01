@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 const optionalEmail = z.union([z.string().trim().email().max(254), z.literal("")]).optional()
-  .transform((value) => value ? value.toLowerCase() : null);
+  .transform((value) => value === undefined ? undefined : value ? value.toLowerCase() : null);
 const optionalPhone = z.union([z.string().trim().max(40), z.literal("")]).optional()
-  .transform((value) => value || null);
+  .transform((value) => value === undefined ? undefined : value || null);
 
 export const createParticipantSchema = z.object({
   fullName: z.string().trim().min(3).max(160),
