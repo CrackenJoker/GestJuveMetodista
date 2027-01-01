@@ -25,13 +25,14 @@ Organization.init({
 }, { sequelize, tableName: "organizations", underscored: true, timestamps: true });
 
 export class Membership extends Model {
-  declare id: string; declare organizationId: string; declare userId: string; declare status: string;
+  declare id: string; declare organizationId: string; declare userId: string; declare status: string; declare joinedAt: Date;
 }
 Membership.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
   organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
   userId: { type: DataTypes.UUID, allowNull: false, field: "user_id" },
-  status: { type: DataTypes.STRING(20), allowNull: false }
+  status: { type: DataTypes.STRING(20), allowNull: false },
+  joinedAt: { type: DataTypes.DATE, allowNull: false, field: "joined_at", defaultValue: DataTypes.NOW }
 }, { sequelize, tableName: "organization_memberships", underscored: true, timestamps: true });
 
 export class Role extends Model {
