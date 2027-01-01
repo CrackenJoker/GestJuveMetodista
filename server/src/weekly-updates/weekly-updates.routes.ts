@@ -188,7 +188,7 @@ weeklyUpdatesRouter.patch("/catalog/:id", requirePermission("weekly_updates.crea
 });
 
 
-const activitySchema = z.object({
+const activityFields = z.object({
   catalogActivityId: z.string().uuid().nullable().optional(),
   activityTypeCode: z.string().trim().min(2).max(80).default("OTHER"),
   activityTypeName: z.string().trim().min(2).max(140).default("Actividade extraordinária"),
@@ -209,7 +209,9 @@ const activitySchema = z.object({
   nextSteps: z.string().max(5000).nullable().optional(),
   statusReason: z.string().max(3000).nullable().optional(),
   externalOrganizer: z.string().max(180).nullable().optional()
-}).superRefine((value, ctx) => {
+});
+
+const activitySchema = activityFields.superRefine((value, ctx) => {
   if (value.status === "PLANNED" && !value.plannedDate)
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["plannedDate"], message: "Indique a data prevista." });
   if (value.status === "COMPLETED" && !value.actualDate)
@@ -286,7 +288,7 @@ weeklyUpdatesRouter.post("/:id/activities", requirePermission("weekly_updates.cr
 });
 
 weeklyUpdatesRouter.patch("/:id/activities/:activityId", requirePermission("weekly_updates.create"), async (req, res) => {
-  const parsed = activitySchema.partial().safeParse(req.body);
+  const parsed = activityFields.partial().safeParse(req.body);
   if (!parsed.success || Object.keys(parsed.data ?? {}).length === 0)
     return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Indique dados válidos para actualizar." } });
   try {
