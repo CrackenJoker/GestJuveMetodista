@@ -21,6 +21,12 @@ describe("HTTP foundation", () => {
     });
   });
 
+  it("protects the executive API", async () => {
+    const response = await request(app).get("/api/v1/executive");
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("AUTHENTICATION_REQUIRED");
+  });
+
   it("protects the current-session endpoint", async () => {
     const response = await request(app).get("/api/v1/auth/me");
     expect(response.status).toBe(401);
