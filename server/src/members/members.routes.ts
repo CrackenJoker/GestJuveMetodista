@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { Op, WhereOptions } from "sequelize";
 import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
-import { ExecutiveAppointment, Membership, OrganizationParticipant, Role, User, UserRole } from "../models";
+import { CommitteeMember, ExecutiveAppointment, Membership, OrganizationParticipant, Role, User, UserRole } from "../models";
 import { sequelize } from "../config/database";
 import { createAccountSchema, createParticipantSchema, listParticipantsSchema, updateParticipantSchema } from "./members.schemas";
 
@@ -70,8 +70,13 @@ membersRouter.post("/:id/account", requireRole("DIRECTOR"), async (req, res) => 
     const activeAppointment = await ExecutiveAppointment.findOne({
       where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" }
     });
+    const committeeSecretaryAssignment = await CommitteeMember.findOne({
+      where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" },
+      attributes: ["id", "functionTitle"]
+    });
+    const isCommitteeSecretary = /secret[aá]ri[oa]/i.test(committeeSecretaryAssignment?.functionTitle ?? "");
     const assignedRoleCode = activeAppointment && activeAppointment.positionCode !== "EXECUTIVE_MEMBER"
-      ? activeAppointment.positionCode : "COLLABORATOR";
+      ? activeAppointment.positionCode : isCommitteeSecretary ? "COMMITTEE_SECRETARY" : "COLLABORATOR";
     const role = await Role.findOne({ where: { code: assignedRoleCode } });
     if (!role) throw new Error("Perfil de acesso não encontrado.");
     const result = await sequelize.transaction(async transaction => {
