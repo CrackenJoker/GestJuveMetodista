@@ -37,7 +37,13 @@ reportsRouter.get("/export.csv", requirePermission("reports.export"), async (req
     committees.forEach(row => names.set(String(row.id), String(row.get("name"))));
     projects.forEach(row => names.set(String(row.id), String(row.get("name"))));
     const updateMap = new Map(updateRows.map(row => [row.id, row]));
-    const escape = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+    const escape = (value: unknown) => {
+      const raw = String(value ?? "");
+      // Valores de texto controlados por utilizadores não podem ser interpretados
+      // como fórmulas por Excel/LibreOffice ao abrir o CSV.
+      const safe = /^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(raw) ? "'" + raw : raw;
+      return '"' + safe.replace(/"/g, '""') + '"';
+    };
     const lines = [
       ["Entidade", "Tipo", "Período inicial", "Período final", "Actividade", "Categoria", "Estado", "Data planeada", "Data realizada", "Tema", "Pregador/Ensinador", "Resultados", "Dificuldades"].map(escape).join(";")
     ];
