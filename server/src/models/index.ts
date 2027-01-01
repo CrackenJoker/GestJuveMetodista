@@ -3,7 +3,7 @@ import { sequelize } from "../config/database";
 
 export class User extends Model {
   declare id: string; declare fullName: string; declare email: string; declare passwordHash: string;
-  declare status: string; declare emailVerifiedAt: Date | null; declare lastLoginAt: Date | null;
+  declare status: string; declare mustChangePassword: boolean; declare emailVerifiedAt: Date | null; declare lastLoginAt: Date | null;
 }
 User.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
@@ -11,6 +11,7 @@ User.init({
   email: { type: DataTypes.STRING(254), allowNull: false, unique: true },
   passwordHash: { type: DataTypes.STRING(255), allowNull: false, field: "password_hash" },
   status: { type: DataTypes.STRING(20), allowNull: false },
+  mustChangePassword: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: "must_change_password" },
   emailVerifiedAt: { type: DataTypes.DATE, allowNull: true, field: "email_verified_at" },
   lastLoginAt: { type: DataTypes.DATE, allowNull: true, field: "last_login_at" }
 }, { sequelize, tableName: "users", underscored: true, timestamps: true });
