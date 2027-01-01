@@ -10,8 +10,8 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     description: { type: DataTypes.TEXT, allowNull: true },
     status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
     timezone: { type: DataTypes.STRING(80), allowNull: false, defaultValue: "Africa/Luanda" },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
 
   await queryInterface.createTable("users", {
@@ -22,8 +22,8 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
     email_verified_at: { type: DataTypes.DATE, allowNull: true },
     last_login_at: { type: DataTypes.DATE, allowNull: true },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
 
   await queryInterface.createTable("organization_memberships", {
@@ -37,9 +37,9 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
       references: { model: "users", key: "id" }, onDelete: "RESTRICT"
     },
     status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
-    joined_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    joined_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
   await queryInterface.addConstraint("organization_memberships", {
     fields: ["organization_id", "user_id"],
@@ -63,9 +63,9 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     email: { type: DataTypes.STRING(254), allowNull: true },
     phone: { type: DataTypes.STRING(40), allowNull: true },
     status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
-    joined_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    joined_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
   await queryInterface.sequelize.query(
     'ALTER TABLE organization_participants ADD CONSTRAINT fk_participant_membership_same_org FOREIGN KEY (organization_id, membership_id) REFERENCES organization_memberships (organization_id, id) ON DELETE RESTRICT'
@@ -79,16 +79,16 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     code: { type: DataTypes.STRING(60), allowNull: false, unique: true },
     name: { type: DataTypes.STRING(100), allowNull: false },
     description: { type: DataTypes.TEXT, allowNull: true },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
 
   await queryInterface.createTable("permissions", {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: literal('gen_random_uuid()') },
     code: { type: DataTypes.STRING(100), allowNull: false, unique: true },
     description: { type: DataTypes.TEXT, allowNull: true },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
 
   await queryInterface.createTable("role_permissions", {
@@ -101,8 +101,8 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
       type: DataTypes.UUID, allowNull: false,
       references: { model: "permissions", key: "id" }, onDelete: "CASCADE"
     },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
   await queryInterface.addConstraint("role_permissions", {
     fields: ["role_id", "permission_id"], type: "unique", name: "uq_role_permission"
@@ -122,10 +122,10 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     is_director: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     is_active: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     assigned_by: { type: DataTypes.UUID, allowNull: true, references: { model: "users", key: "id" } },
-    assigned_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
+    assigned_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
     revoked_at: { type: DataTypes.DATE, allowNull: true },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
   await queryInterface.sequelize.query(
     'ALTER TABLE user_roles ADD CONSTRAINT fk_user_role_membership_same_org FOREIGN KEY (organization_id, membership_id) REFERENCES organization_memberships (organization_id, id) ON DELETE RESTRICT'
@@ -149,8 +149,8 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     timezone: { type: DataTypes.STRING(80), allowNull: false, defaultValue: "Africa/Luanda" },
     submission_deadline_day: { type: DataTypes.SMALLINT, allowNull: true },
     submission_deadline_time: { type: DataTypes.TIME, allowNull: true },
-    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW },
-    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: DataTypes.NOW }
+    created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') },
+    updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal('CURRENT_TIMESTAMP') }
   });
   await queryInterface.sequelize.query(
     'ALTER TABLE organization_settings ADD CONSTRAINT ck_week_starts_on_range CHECK (week_starts_on BETWEEN 0 AND 6)'
