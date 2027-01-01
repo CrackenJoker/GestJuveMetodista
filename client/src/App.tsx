@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import MembersPage from "./MembersPage";
 import CommitteesPage from "./CommitteesPage";
 import ExecutivePage from "./ExecutivePage";
+import ProjectsPage from "./ProjectsPage";
 
 type Profile = {
   user: { id: string; fullName: string; email: string };
@@ -67,7 +68,7 @@ const navigation = [
   { id: "members", label: "Membros", icon: "♙", available: true },
   { id: "committees", label: "Comissões", icon: "▤", available: true },
   { id: "executive", label: "Executivo", icon: "♜", available: true },
-  { id: "projects", label: "Projectos", icon: "◇", available: false },
+  { id: "projects", label: "Projectos", icon: "◇", available: true },
   { id: "reports", label: "Relatórios", icon: "▥", available: false },
   { id: "settings", label: "Definições", icon: "⚙", available: false }
 ];
@@ -222,7 +223,7 @@ export default function App() {
 
       <section className="workspace">
         <header className="topbar"><div className="breadcrumb">GestJuveMetodista <span>/</span> {currentPage.label}</div><div className="topbar-right"><span className="environment-tag"><i /> Desenvolvimento</span><div className="user-menu"><span className="user-avatar">{firstName.slice(0, 1).toUpperCase()}</span><span className="user-menu-text"><strong>{profile.user.fullName}</strong><small>{profile.roles.join(" · ") || "Membro"}</small></span><button type="button" className="logout-button" onClick={handleLogout}>Sair</button></div></div></header>
-        {activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : <div className="page-content">
+        {activePage === "members" ? <MembersPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "committees" ? <CommitteesPage accessToken={session.accessToken} apiUrl={API_URL} /> : activePage === "executive" && canViewExecutive ? <ExecutivePage accessToken={session.accessToken} apiUrl={API_URL} canManage={canManageExecutive} /> : activePage === "projects" ? <ProjectsPage accessToken={session.accessToken} apiUrl={API_URL} roles={profile.roles} /> : <div className="page-content">
           <div className="page-heading"><div><span className="eyebrow">PAINEL DE CONTROLO</span><h1>Bom dia, {firstName}.</h1><p>Bem-vindo ao espaço de gestão da sua organização.</p></div><div className="today-chip">{new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(new Date())}</div></div>
           <section className="welcome-banner"><div><span className="banner-label">ORGANIZAÇÃO ACTIVA</span><h2>{profile.organization.name}</h2><p>O seu acesso está activo. A partir daqui poderá acompanhar a actividade da organização à medida que os módulos forem disponibilizados.</p></div><div className="banner-emblem">GJ</div></section>
           <div className="section-title"><div><h2>Área de trabalho</h2><p>Os módulos do sistema serão activados por etapas.</p></div></div>
@@ -230,7 +231,7 @@ export default function App() {
             <article className="module-card"><span className="module-icon blue">♙</span><div><h3>Membros</h3><p>Registo e acompanhamento dos participantes da organização.</p></div><span className="module-status available">Disponível</span></article>
             <article className="module-card"><span className="module-icon violet">▤</span><div><h3>Comissões</h3><p>Estrutura, responsáveis e composição das comissões.</p></div><span className="module-status available">Disponível</span></article>
             <article className="module-card"><span className="module-icon violet">♜</span><div><h3>Executivo</h3><p>Direcção, cargos e mandatos da organização.</p></div><span className="module-status available">Disponível</span></article>
-            <article className="module-card"><span className="module-icon amber">◇</span><div><h3>Projectos</h3><p>Planeamento e acompanhamento de projectos e actividades.</p></div><span className="module-status">Em desenvolvimento</span></article>
+            <article className="module-card"><span className="module-icon amber">◇</span><div><h3>Projectos</h3><p>Planeamento e acompanhamento de projectos e actividades.</p></div><span className="module-status available">Disponível</span></article>
             <article className="module-card"><span className="module-icon green">▥</span><div><h3>Relatórios</h3><p>Actualizações semanais, relatórios mensais e semestrais.</p></div><span className="module-status">Em desenvolvimento</span></article>
           </div>
           <section className="account-panel"><div><span className="eyebrow">A SUA CONTA</span><h2>Dados de acesso</h2></div><div className="account-details"><div><small>Nome completo</small><strong>{profile.user.fullName}</strong></div><div><small>Email</small><strong>{profile.user.email}</strong></div><div><small>Perfil na organização</small><strong>{profile.roles.join(", ") || "Sem perfil atribuído"}</strong></div><div><small>Fuso horário</small><strong>{profile.organization.timezone}</strong></div></div></section>
