@@ -138,6 +138,51 @@ projectsRouter.patch("/:id", requirePermission("projects.manage"), async (req, r
   }
 });
 
+
+projectsRouter.patch("/:id/coordinator", requirePermission("projects.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
+  const parsed = addProjectMemberSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Seleccione um coordenador válido." } });
+  try {
+    const project = await Project.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId } });
+    if (!project) return res.status(404).json({ success: false, error: { code: "PROJECT_NOT_FOUND", message: "Projecto não encontrado." } });
+    const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
+    if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
+    await sequelize.transaction(async transaction => {
+      const current = await ProjectMember.findOne({ where: { projectId: project.id, organizationId: req.auth!.organizationId, assignmentRole: "COORDINATOR", status: "ACTIVE" }, transaction });
+      if (current?.participantId === participant.id) return;
+      if (current) await current.update({ status: "INACTIVE", leftAt: new Date() }, { transaction });
+      const existing = await ProjectMember.findOne({ where: { projectId: project.id, participantId: participant.id, status: "ACTIVE" }, transaction });
+      if (existing) await existing.update({ assignmentRole: "COORDINATOR", joinedAt: new Date(), leftAt: null }, { transaction });
+      else await ProjectMember.create({ id: randomUUID(), organizationId: req.auth!.organizationId, projectId: project.id, participantId: participant.id, assignmentRole: "COORDINATOR", status: "ACTIVE", joinedAt: new Date(), leftAt: null }, { transaction });
+
+      const coordinatorRole = await Role.findOne({ where: { code: "PROJECT_COORDINATOR" }, transaction });
+      if (coordinatorRole && participant.membershipId) {
+        const [assignment] = await UserRole.findOrCreate({
+          where: { organizationId: req.auth!.organizationId, membershipId: participant.membershipId, roleId: coordinatorRole.id },
+          defaults: { id: randomUUID(), organizationId: req.auth!.organizationId, membershipId: participant.membershipId, roleId: coordinatorRole.id, isDirector: false, isActive: true, assignedBy: req.auth!.userId, assignedAt: new Date(), revokedAt: null },
+          transaction
+        });
+        if (!assignment.isActive) await assignment.update({ isActive: true, assignedBy: req.auth!.userId, assignedAt: new Date(), revokedAt: null }, { transaction });
+      }
+      if (current) {
+        const oldParticipant = await OrganizationParticipant.findByPk(current.participantId, { transaction });
+        if (oldParticipant?.membershipId && coordinatorRole) {
+          const otherAssignments = await ProjectMember.count({ where: { organizationId: req.auth!.organizationId, participantId: oldParticipant.id, assignmentRole: "COORDINATOR", status: "ACTIVE" }, transaction });
+          if (otherAssignments === 0) await UserRole.update({ isActive: false, revokedAt: new Date() }, { where: { organizationId: req.auth!.organizationId, membershipId: oldParticipant.membershipId, roleId: coordinatorRole.id, isActive: true }, transaction });
+        }
+      }
+    });
+    const result = await Project.findByPk(project.id, {
+      attributes: projectFields,
+      include: [{ model: ProjectMember, as: "members", attributes: memberFields, where: { status: "ACTIVE" }, required: false,
+        include: [{ model: OrganizationParticipant, as: "participant", attributes: ["id", "fullName", "email", "membershipId"] }] }]
+    });
+    return res.json({ success: true, data: result });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "PROJECT_COORDINATOR_CHANGE_FAILED", message: "Não foi possível alterar o coordenador." } });
+  }
+});
+
 projectsRouter.post("/:id/members", requirePermission("projects.manage"), async (req, res) => {
   const parsed = addProjectMemberSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados do membro inválidos.", details: parsed.error.flatten() } });
