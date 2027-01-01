@@ -11,7 +11,9 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
     created_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal("CURRENT_TIMESTAMP") },
     updated_at: { type: DataTypes.DATE, allowNull: false, defaultValue: literal("CURRENT_TIMESTAMP") }
   });
+  await queryInterface.addConstraint("committees", { fields: ["organization_id", "id"], type: "unique", name: "uq_committee_organization_id" });
   await queryInterface.addIndex("committees", ["organization_id", "name"], { unique: true, name: "uq_committee_org_name" });
+  await queryInterface.addConstraint("organization_participants", { fields: ["organization_id", "id"], type: "unique", name: "uq_participant_organization_id" });
   await queryInterface.createTable("committee_members", {
     id: { type: DataTypes.UUID, primaryKey: true, defaultValue: literal("gen_random_uuid()") },
     organization_id: { type: DataTypes.UUID, allowNull: false, references: { model: "organizations", key: "id" }, onDelete: "RESTRICT" },
