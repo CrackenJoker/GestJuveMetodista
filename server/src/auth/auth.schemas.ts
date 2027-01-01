@@ -10,3 +10,11 @@ export const refreshSchema = z.object({
   organizationSlug: z.string().trim().min(2).max(100).regex(/^[a-z0-9-]+$/)
 });
 export const logoutSchema = z.object({ refreshToken: z.string().min(32).max(512) });
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(12).max(128)
+}).refine(value => value.currentPassword !== value.newPassword, {
+  message: "A nova palavra-passe deve ser diferente da temporária.", path: ["newPassword"]
+});
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
