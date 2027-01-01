@@ -5,7 +5,7 @@ import { Permission, Role, RolePermission } from "../../models";
 
 const roleDefinitions = [
   ["ADMIN", "Administrador"], ["DIRECTOR", "Director"], ["VICE_DIRECTOR", "Vice-Director"], ["SECRETARY", "Secretário"],
-  ["TREASURER", "Tesoureiro"], ["COMMITTEE_SECRETARY", "Secretário de Comissão"],
+  ["TREASURER", "Tesoureiro"], ["COMMITTEE_SECRETARY", "Secretário de Comissão"], ["COMMITTEE_COORDINATOR", "Coordenador de Comissão"],
   ["PROJECT_COORDINATOR", "Coordenador de Projecto"], ["COLLABORATOR", "Colaborador"]
 ] as const;
 
@@ -22,7 +22,8 @@ const rolePermissions: Record<(typeof roleDefinitions)[number][0], readonly stri
   VICE_DIRECTOR: ["executive.read", "organization.read", "members.read", "members.manage", "committees.read", "committees.manage", "projects.read", "projects.manage", "weekly_updates.review", "reports.read", "reports.generate", "users.manage", "audit.read", "finance.read"],
   SECRETARY: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read", "reports.generate", "reports.export"],
   TREASURER: ["executive.read", "organization.read", "members.read", "committees.read", "projects.read", "weekly_updates.create", "reports.read", "reports.export", "finance.read", "finance.manage", "finance.export"],
-  COMMITTEE_SECRETARY: ["members.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
+  COMMITTEE_SECRETARY: ["members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
+  COMMITTEE_COORDINATOR: ["members.read", "committees.read", "projects.read", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
   PROJECT_COORDINATOR: ["projects.read", "projects.manage", "weekly_updates.create", "weekly_updates.submit", "reports.read"],
   COLLABORATOR: ["projects.read", "weekly_updates.create"]
 };
