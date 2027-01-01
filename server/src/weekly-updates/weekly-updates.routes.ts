@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
+import { Op } from "sequelize";
 import { z } from "zod";
 import { authenticate, requirePermission } from "../auth/auth.middleware";
 import { Committee, CommitteeMember, OrganizationParticipant, Project, ProjectMember } from "../models";
@@ -308,6 +309,35 @@ weeklyUpdatesRouter.get("/:id/activities", requirePermission("weekly_updates.cre
   try {
     const update = await sequelize.models.WeeklyUpdate.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId } });
     if (!update) return res.status(404).json({ success: false, error: { code: "WEEKLY_UPDATE_NOT_FOUND", message: "Actualização semanal não encontrada." } });
+    const monitoring = isMonitoringRole(req.auth!.roles);
+    const participant = await OrganizationParticipant.findOne({
+      where: { organizationId: req.auth!.organizationId, membershipId: req.auth!.membershipId, status: "ACTIVE" },
+      attributes: ["id"]
+    });
+    let assignedToSource = false;
+    if (participant && update.get("sourceType") === "COMMITTEE") {
+      assignedToSource = Boolean(await CommitteeMember.findOne({
+        where: {
+          organizationId: req.auth!.organizationId,
+          committeeId: update.get("sourceId"),
+          participantId: participant.id,
+          status: "ACTIVE",
+          [Op.or]: [
+            ...(req.auth!.roles.includes("COMMITTEE_COORDINATOR") ? [{ isLeader: true }] : []),
+            ...(req.auth!.roles.includes("COMMITTEE_SECRETARY") ? [{ functionTitle: { [Op.iLike]: "%secret%" } }] : [])
+          ]
+        },
+        attributes: ["id"]
+      }));
+    } else if (participant && update.get("sourceType") === "PROJECT") {
+      assignedToSource = Boolean(await ProjectMember.findOne({
+        where: { organizationId: req.auth!.organizationId, projectId: update.get("sourceId"), participantId: participant.id, status: "ACTIVE" },
+        attributes: ["id"]
+      }));
+    }
+    if (!monitoring && !assignedToSource && update.get("createdBy") !== req.auth!.userId) {
+      return res.status(403).json({ success: false, error: { code: "WEEKLY_UPDATE_ACCESS_DENIED", message: "Não tem acesso às actividades desta actualização." } });
+    }
     const rows = await sequelize.models.WeeklyActivity.findAll({ where: { weeklyUpdateId: update.get("id"), organizationId: req.auth!.organizationId }, order: [["plannedDate","ASC"],["createdAt","ASC"]] });
     return res.json({ success: true, data: rows });
   } catch {
