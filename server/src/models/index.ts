@@ -1,0 +1,114 @@
+import { DataTypes, Model } from "sequelize";
+import { sequelize } from "../config/database";
+
+export class User extends Model {
+  declare id: string;
+  declare fullName: string;
+  declare email: string;
+  declare passwordHash: string;
+  declare status: string;
+  declare lastLoginAt: Date | null;
+}
+User.init({
+  id: { type: DataTypes.UUID, primaryKey: true },
+  fullName: { type: DataTypes.STRING(160), allowNull: false, field: "full_name" },
+  email: { type: DataTypes.STRING(254), allowNull: false, unique: true },
+  passwordHash: { type: DataTypes.STRING(255), allowNull: false, field: "password_hash" },
+  status: { type: DataTypes.STRING(20), allowNull: false },
+  lastLoginAt: { type: DataTypes.DATE, allowNull: true, field: "last_login_at" }
+}, { sequelize, tableName: "users", underscored: true, timestamps: true });
+
+export class Organization extends Model {
+  declare id: string;
+  declare name: string;
+  declare slug: string;
+  declare status: string;
+}
+Organization.init({
+  id: { type: DataTypes.UUID, primaryKey: true },
+  name: { type: DataTypes.STRING(160), allowNull: false },
+  slug: { type: DataTypes.STRING(100), allowNull: false, unique: true },
+  status: { type: DataTypes.STRING(20), allowNull: false }
+}, { sequelize, tableName: "organizations", underscored: true, timestamps: true });
+
+export class Membership extends Model {
+  declare id: string;
+  declare organizationId: string;
+  declare userId: string;
+  declare status: string;
+}
+Membership.init({
+  id: { type: DataTypes.UUID, primaryKey: true },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  userId: { type: DataTypes.UUID, allowNull: false, field: "user_id" },
+  status: { type: DataTypes.STRING(20), allowNull: false }
+}, { sequelize, tableName: "organization_memberships", underscored: true, timestamps: true });
+
+export class Role extends Model {
+  declare id: string;
+  declare code: string;
+  declare name: string;
+}
+Role.init({
+  id: { type: DataTypes.UUID, primaryKey: true },
+  code: { type: DataTypes.STRING(60), allowNull: false, unique: true },
+  name: { type: DataTypes.STRING(100), allowNull: false }
+}, { sequelize, tableName: "roles", underscored: true, timestamps: true });
+
+export class Permission extends Model {
+  declare id: string;
+  declare code: string;
+  declare description: string | null;
+}
+Permission.init({
+  id: { type: DataTypes.UUID, primaryKey: true },
+  code: { type: DataTypes.STRING(100), allowNull: false, unique: true },
+  description: { type: DataTypes.TEXT, allowNull: true }
+}, { sequelize, tableName: "permissions", underscored: true, timestamps: true });
+
+export class UserRole extends Model {
+  declare id: string;
+  declare organizationId: string;
+  declare membershipId: string;
+  declare roleId: string;
+  declare isDirector: boolean;
+  declare isActive: boolean;
+}
+UserRole.init({
+  id: { type: DataTypes.UUID, primaryKey: true },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  membershipId: { type: DataTypes.UUID, allowNull: false, field: "membership_id" },
+  roleId: { type: DataTypes.UUID, allowNull: false, field: "role_id" },
+  isDirector: { type: DataTypes.BOOLEAN, allowNull: false, field: "is_director" },
+  isActive: { type: DataTypes.BOOLEAN, allowNull: false, field: "is_active" }
+}, { sequelize, tableName: "user_roles", underscored: true, timestamps: true });
+
+export class RefreshToken extends Model {
+  declare id: string;
+  declare userId: string;
+  declare tokenHash: string;
+  declare expiresAt: Date;
+  declare revokedAt: Date | null;
+  declare replacedByTokenId: string | null;
+}
+RefreshToken.init({
+  id: { type: DataTypes.UUID, primaryKey: true },
+  userId: { type: DataTypes.UUID, allowNull: false, field: "user_id" },
+  tokenHash: { type: DataTypes.STRING(64), allowNull: false, unique: true, field: "token_hash" },
+  expiresAt: { type: DataTypes.DATE, allowNull: false, field: "expires_at" },
+  revokedAt: { type: DataTypes.DATE, allowNull: true, field: "revoked_at" },
+  replacedByTokenId: { type: DataTypes.UUID, allowNull: true, field: "replaced_by_token_id" }
+}, { sequelize, tableName: "refresh_tokens", underscored: true, timestamps: true });
+
+export function registerModelAssociations(): void {
+  User.hasMany(Membership, { foreignKey: "userId", as: "memberships" });
+  Membership.belongsTo(User, { foreignKey: "userId", as: "user" });
+  Organization.hasMany(Membership, { foreignKey: "organizationId", as: "memberships" });
+  Membership.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
+  Membership.hasMany(UserRole, { foreignKey: "membershipId", as: "assignedRoles" });
+  UserRole.belongsTo(Membership, { foreignKey: "membershipId", as: "membership" });
+  Role.hasMany(UserRole, { foreignKey: "roleId", as: "assignments" });
+  UserRole.belongsTo(Role, { foreignKey: "roleId", as: "role" });
+  User.hasMany(RefreshToken, { foreignKey: "userId", as: "refreshTokens" });
+  RefreshToken.belongsTo(User, { foreignKey: "userId", as: "user" });
+}
