@@ -137,6 +137,40 @@ UserRole.init({
 }, { sequelize, tableName: "user_roles", underscored: true, timestamps: true });
 
 
+
+export class Project extends Model {
+  declare id: string; declare organizationId: string; declare name: string; declare description: string | null;
+  declare objectives: string | null; declare status: string; declare startDate: string | null; declare endDate: string | null;
+  declare createdBy: string; declare createdAt: Date; declare updatedAt: Date;
+}
+Project.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  name: { type: DataTypes.STRING(160), allowNull: false },
+  description: { type: DataTypes.TEXT, allowNull: true },
+  objectives: { type: DataTypes.TEXT, allowNull: true },
+  status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "PLANNED" },
+  startDate: { type: DataTypes.DATEONLY, allowNull: true, field: "start_date" },
+  endDate: { type: DataTypes.DATEONLY, allowNull: true, field: "end_date" },
+  createdBy: { type: DataTypes.UUID, allowNull: false, field: "created_by" }
+}, { sequelize, tableName: "projects", underscored: true, timestamps: true });
+
+export class ProjectMember extends Model {
+  declare id: string; declare organizationId: string; declare projectId: string; declare participantId: string;
+  declare assignmentRole: string; declare status: string; declare joinedAt: Date; declare leftAt: Date | null;
+  declare createdAt: Date; declare updatedAt: Date;
+}
+ProjectMember.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  projectId: { type: DataTypes.UUID, allowNull: false, field: "project_id" },
+  participantId: { type: DataTypes.UUID, allowNull: false, field: "participant_id" },
+  assignmentRole: { type: DataTypes.STRING(20), allowNull: false, field: "assignment_role" },
+  status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
+  joinedAt: { type: DataTypes.DATE, allowNull: false, field: "joined_at", defaultValue: DataTypes.NOW },
+  leftAt: { type: DataTypes.DATE, allowNull: true, field: "left_at" }
+}, { sequelize, tableName: "project_members", underscored: true, timestamps: true });
+
 export class ExecutiveAppointment extends Model {
   declare id: string; declare organizationId: string; declare participantId: string;
   declare positionCode: string; declare positionTitle: string; declare startDate: string;
@@ -192,6 +226,12 @@ export function registerModelAssociations(): void {
   Membership.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
   Organization.hasMany(OrganizationParticipant, { foreignKey: "organizationId", as: "participants" });
   Organization.hasMany(Committee, { foreignKey: "organizationId", as: "committees" });
+  Organization.hasMany(Project, { foreignKey: "organizationId", as: "projects" });
+  Project.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
+  Project.hasMany(ProjectMember, { foreignKey: "projectId", as: "members" });
+  ProjectMember.belongsTo(Project, { foreignKey: "projectId", as: "project" });
+  OrganizationParticipant.hasMany(ProjectMember, { foreignKey: "participantId", as: "projectAssignments" });
+  ProjectMember.belongsTo(OrganizationParticipant, { foreignKey: "participantId", as: "participant" });
   Organization.hasMany(ExecutiveAppointment, { foreignKey: "organizationId", as: "executiveAppointments" });
   ExecutiveAppointment.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
   OrganizationParticipant.hasMany(ExecutiveAppointment, { foreignKey: "participantId", as: "executiveAppointments" });
