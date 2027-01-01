@@ -65,7 +65,7 @@ OrganizationParticipant.init({
 
 export class Committee extends Model {
   declare id: string; declare organizationId: string; declare name: string; declare description: string | null;
-  declare status: string; declare createdBy: string; declare createdAt: Date; declare updatedAt: Date;
+  declare status: string; declare committeeTypeCode: string | null; declare createdBy: string; declare createdAt: Date; declare updatedAt: Date;
 }
 Committee.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
@@ -73,6 +73,7 @@ Committee.init({
   name: { type: DataTypes.STRING(140), allowNull: false },
   description: { type: DataTypes.TEXT, allowNull: true },
   status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
+  committeeTypeCode: { type: DataTypes.STRING(50), allowNull: true, field: "committee_type_code" },
   createdBy: { type: DataTypes.UUID, allowNull: false, field: "created_by" }
 }, { sequelize, tableName: "committees", underscored: true, timestamps: true });
 
@@ -248,6 +249,74 @@ WeeklyUpdate.init({
   createdBy: { type: DataTypes.UUID, allowNull: false, field: "created_by" }
 }, { sequelize, tableName: "weekly_updates", underscored: true, timestamps: true });
 
+
+export class ActivityCatalog extends Model {
+  declare id: string; declare organizationId: string; declare committeeTypeCode: string; declare code: string;
+  declare name: string; declare description: string | null; declare activityCategory: string; declare formSchema: object;
+  declare isSystem: boolean; declare isActive: boolean; declare sortOrder: number; declare createdBy: string | null;
+}
+ActivityCatalog.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  committeeTypeCode: { type: DataTypes.STRING(50), allowNull: false, field: "committee_type_code" },
+  code: { type: DataTypes.STRING(80), allowNull: false },
+  name: { type: DataTypes.STRING(140), allowNull: false },
+  description: { type: DataTypes.TEXT, allowNull: true },
+  activityCategory: { type: DataTypes.STRING(30), allowNull: false, field: "activity_category" },
+  formSchema: { type: DataTypes.JSONB, allowNull: false, defaultValue: {} , field: "form_schema" },
+  isSystem: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: "is_system" },
+  isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: "is_active" },
+  sortOrder: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0, field: "sort_order" },
+  createdBy: { type: DataTypes.UUID, allowNull: true, field: "created_by" }
+}, { sequelize, tableName: "activity_catalog", underscored: true, timestamps: true });
+
+export class WeeklyActivity extends Model {
+  declare id: string; declare organizationId: string; declare weeklyUpdateId: string; declare catalogActivityId: string | null;
+  declare activityTypeCode: string; declare activityTypeName: string; declare activityCategory: string; declare title: string;
+  declare description: string | null; declare objective: string | null; declare plannedDate: string | null; declare actualDate: string | null;
+  declare location: string | null; declare status: string; declare responsibleParticipantId: string | null; declare theme: string | null;
+  declare speaker: string | null; declare presenters: object | null; declare outcomes: string | null; declare difficulties: string | null;
+  declare nextSteps: string | null; declare statusReason: string | null; declare extraData: object; declare externalOrganizer: string | null;
+  declare createdBy: string; declare createdAt: Date; declare updatedAt: Date;
+}
+WeeklyActivity.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  weeklyUpdateId: { type: DataTypes.UUID, allowNull: false, field: "weekly_update_id" },
+  catalogActivityId: { type: DataTypes.UUID, allowNull: true, field: "catalog_activity_id" },
+  activityTypeCode: { type: DataTypes.STRING(80), allowNull: false, field: "activity_type_code" },
+  activityTypeName: { type: DataTypes.STRING(140), allowNull: false, field: "activity_type_name" },
+  activityCategory: { type: DataTypes.STRING(30), allowNull: false, field: "activity_category" },
+  title: { type: DataTypes.STRING(180), allowNull: false },
+  description: { type: DataTypes.TEXT, allowNull: true }, objective: { type: DataTypes.TEXT, allowNull: true },
+  plannedDate: { type: DataTypes.DATEONLY, allowNull: true, field: "planned_date" },
+  actualDate: { type: DataTypes.DATEONLY, allowNull: true, field: "actual_date" },
+  location: { type: DataTypes.STRING(180), allowNull: true },
+  status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "PLANNED" },
+  responsibleParticipantId: { type: DataTypes.UUID, allowNull: true, field: "responsible_participant_id" },
+  theme: { type: DataTypes.STRING(180), allowNull: true }, speaker: { type: DataTypes.STRING(180), allowNull: true },
+  presenters: { type: DataTypes.JSONB, allowNull: true },
+  outcomes: { type: DataTypes.TEXT, allowNull: true }, difficulties: { type: DataTypes.TEXT, allowNull: true },
+  nextSteps: { type: DataTypes.TEXT, allowNull: true, field: "next_steps" },
+  statusReason: { type: DataTypes.TEXT, allowNull: true, field: "status_reason" },
+  extraData: { type: DataTypes.JSONB, allowNull: false, defaultValue: {}, field: "extra_data" },
+  externalOrganizer: { type: DataTypes.STRING(180), allowNull: true, field: "external_organizer" },
+  createdBy: { type: DataTypes.UUID, allowNull: false, field: "created_by" }
+}, { sequelize, tableName: "weekly_activities", underscored: true, timestamps: true });
+
+export class WeeklyActivityCollaborator extends Model {
+  declare id: string; declare organizationId: string; declare weeklyActivityId: string;
+  declare committeeId: string | null; declare projectId: string | null; declare collaborationRole: string | null;
+}
+WeeklyActivityCollaborator.init({
+  id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
+  organizationId: { type: DataTypes.UUID, allowNull: false, field: "organization_id" },
+  weeklyActivityId: { type: DataTypes.UUID, allowNull: false, field: "weekly_activity_id" },
+  committeeId: { type: DataTypes.UUID, allowNull: true, field: "committee_id" },
+  projectId: { type: DataTypes.UUID, allowNull: true, field: "project_id" },
+  collaborationRole: { type: DataTypes.STRING(100), allowNull: true, field: "collaboration_role" }
+}, { sequelize, tableName: "weekly_activity_collaborators", underscored: true, timestamps: false });
+
 export function registerModelAssociations(): void {
   if (User.associations.memberships) return;
   User.hasMany(Membership, { foreignKey: "userId", as: "memberships" });
@@ -267,6 +336,12 @@ export function registerModelAssociations(): void {
   OrganizationParticipant.hasMany(ExecutiveAppointment, { foreignKey: "participantId", as: "executiveAppointments" });
   ExecutiveAppointment.belongsTo(OrganizationParticipant, { foreignKey: "participantId", as: "participant" });
   Committee.belongsTo(Organization, { foreignKey: "organizationId", as: "organization" });
+  WeeklyUpdate.hasMany(WeeklyActivity, { foreignKey: "weeklyUpdateId", as: "activityItems" });
+  WeeklyActivity.belongsTo(WeeklyUpdate, { foreignKey: "weeklyUpdateId", as: "weeklyUpdate" });
+  ActivityCatalog.hasMany(WeeklyActivity, { foreignKey: "catalogActivityId", as: "activities" });
+  WeeklyActivity.belongsTo(ActivityCatalog, { foreignKey: "catalogActivityId", as: "catalogActivity" });
+  WeeklyActivity.hasMany(WeeklyActivityCollaborator, { foreignKey: "weeklyActivityId", as: "collaborators" });
+  WeeklyActivityCollaborator.belongsTo(WeeklyActivity, { foreignKey: "weeklyActivityId", as: "activity" });
   Committee.hasMany(CommitteeMember, { foreignKey: "committeeId", as: "members" });
   CommitteeMember.belongsTo(Committee, { foreignKey: "committeeId", as: "committee" });
   OrganizationParticipant.hasMany(CommitteeMember, { foreignKey: "participantId", as: "committeeAssignments" });
