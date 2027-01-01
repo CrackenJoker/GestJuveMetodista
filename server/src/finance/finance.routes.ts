@@ -57,7 +57,7 @@ financeRouter.post("/accounts",canManage,async(req,res)=>{
 
 financeRouter.get("/budgets",canRead,async(req,res)=>{
  try{const budgets=await select<Row>(`SELECT id,fiscal_year AS "fiscalYear",title,period_start AS "periodStart",period_end AS "periodEnd",status,notes,created_at AS "createdAt",submitted_at AS "submittedAt",approved_at AS "approvedAt" FROM finance_budgets WHERE organization_id=:org ORDER BY fiscal_year DESC,created_at DESC`,{org:req.auth!.organizationId});
- const ids=budgets.map(b=>b.id);const lines=ids.length?await select<Row>(`SELECT id,budget_id AS "budgetId",direction,category,description,planned_amount AS "plannedAmount" FROM finance_budget_lines WHERE organization_id=:org AND budget_id=ANY(:ids::uuid[]) ORDER BY direction,category`,{org:req.auth!.organizationId,ids}):[];
+ const ids=budgets.map(b=>b.id);const lines=ids.length?await select<Row>(`SELECT id,budget_id AS "budgetId",direction,category,description,planned_amount AS "plannedAmount" FROM finance_budget_lines WHERE organization_id=:org AND budget_id IN (:ids) ORDER BY direction,category`,{org:req.auth!.organizationId,ids}):[];
  return res.json({success:true,data:budgets.map(b=>({...b,lines:lines.filter(l=>l.budgetId===b.id)}))});}
  catch{return res.status(500).json({success:false,error:{code:"FINANCE_BUDGETS_FAILED",message:"Não foi possível carregar os orçamentos."}});}
 });
@@ -110,6 +110,24 @@ financeRouter.post("/transactions",canManage,async(req,res)=>{
   await audit(org,req.auth!.userId,"TRANSACTION",id,"CREATED");return res.status(201).json({success:true,data:rows[0]});
  }catch{return res.status(500).json({success:false,error:{code:"FINANCE_TRANSACTION_CREATE_FAILED",message:"Não foi possível registar o movimento."}});}
 });
+
+financeRouter.patch("/transactions/:id",canManage,async(req,res)=>{
+ const p=transactionSchema.safeParse(req.body);if(!p.success)return res.status(400).json({success:false,error:{code:"VALIDATION_ERROR",message:"Verifique os dados do movimento.",details:p.error.flatten()}});
+ const org=req.auth!.organizationId,id=req.params.id;
+ try{
+  const current=await select<Row>("SELECT id,status FROM finance_transactions WHERE id=:id AND organization_id=:org",{id,org});
+  if(!current[0])return res.status(404).json({success:false,error:{code:"TRANSACTION_NOT_FOUND",message:"Movimento não encontrado."}});
+  if(!["DRAFT","RETURNED"].includes(current[0].status))return res.status(409).json({success:false,error:{code:"TRANSACTION_LOCKED",message:"Só é possível editar movimentos em rascunho ou devolvidos."}});
+  const d=p.data;const account=await select<Row>("SELECT id FROM finance_accounts WHERE id=:account AND organization_id=:org AND is_active=TRUE",{account:d.accountId,org});
+  if(!account[0])return res.status(400).json({success:false,error:{code:"INVALID_ACCOUNT",message:"Seleccione uma conta activa."}});
+  if(d.participantId){const member=await select<Row>("SELECT id FROM organization_participants WHERE id=:id AND organization_id=:org",{id:d.participantId,org});if(!member[0])return res.status(400).json({success:false,error:{code:"INVALID_MEMBER",message:"Membro inválido."}});}
+  if(d.contributionId){const c=await select<Row>("SELECT id FROM finance_contributions WHERE id=:id AND organization_id=:org",{id:d.contributionId,org});if(!c[0]||d.direction!=="INCOME")return res.status(400).json({success:false,error:{code:"INVALID_CONTRIBUTION",message:"Contribuição inválida."}});}
+  if(d.budgetLineId){const l=await select<Row>("SELECT l.id,l.direction FROM finance_budget_lines l JOIN finance_budgets b ON b.id=l.budget_id WHERE l.id=:id AND l.organization_id=:org AND b.status='APPROVED'",{id:d.budgetLineId,org});if(!l[0]||l[0].direction!==d.direction)return res.status(400).json({success:false,error:{code:"INVALID_BUDGET_LINE",message:"Rubrica orçamental inválida."}});}
+  await sequelize.query(`UPDATE finance_transactions SET account_id=:account,budget_line_id=:budget,contribution_id=:contribution,participant_id=:participant,direction=:direction,category=:category,description=:description,amount=:amount,transaction_date=:date,payment_method=:method,reference_number=:reference,counterparty=:counterparty,proof_reference=:proof,notes=:notes,updated_at=CURRENT_TIMESTAMP WHERE id=:id AND organization_id=:org`,{replacements:{id,org,account:d.accountId,budget:d.budgetLineId??null,contribution:d.contributionId??null,participant:d.participantId??null,direction:d.direction,category:d.category,description:d.description,amount:d.amount,date:d.transactionDate,method:d.paymentMethod,reference:d.referenceNumber??null,counterparty:d.counterparty??null,proof:d.proofReference??null,notes:d.notes??null}});
+  await audit(org,req.auth!.userId,"TRANSACTION",id,"UPDATED");return res.json({success:true,data:{id,status:current[0].status}});
+ }catch{return res.status(500).json({success:false,error:{code:"FINANCE_TRANSACTION_UPDATE_FAILED",message:"Não foi possível actualizar o movimento."}});}
+});
+
 financeRouter.patch("/transactions/:id/status",async(req,res,next)=>{
  if(["APPROVE","RETURN","REJECT"].includes(String(req.body?.action)))return directorOnly(req,res,next);
  return canManage(req,res,next);
