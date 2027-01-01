@@ -1,43 +1,134 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
-type LoginResponse = {
-  accessToken: string;
-  refreshToken: string;
+type Profile = {
   user: { id: string; fullName: string; email: string };
-  organization: { id: string; name: string; slug: string };
+  organization: { id: string; name: string; slug: string; timezone: string };
   roles: string[];
 };
+type StoredSession = {
+  accessToken: string;
+  refreshToken: string;
+  organizationSlug: string;
+  profile: Profile;
+};
+type ApiEnvelope<T> = { success: boolean; data?: T; error?: { message?: string; code?: string } };
 
-const API_URL = "http://localhost:5000/api/v1";
+const API_URL = (import.meta as ImportMeta & { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ?? "http://localhost:5000/api/v1";
+const STORAGE_KEY = "gjm_session";
+
+function readStoredSession(): StoredSession | null {
+  try {
+    const value = sessionStorage.getItem(STORAGE_KEY);
+    return value ? JSON.parse(value) as StoredSession : null;
+  } catch {
+    sessionStorage.removeItem(STORAGE_KEY);
+    return null;
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers }
+  });
+  const payload = await response.json() as ApiEnvelope<T>;
+  if (!response.ok || !payload.success || payload.data === undefined) {
+    throw Object.assign(new Error(payload.error?.message ?? "Não foi possível concluir o pedido."), {
+      status: response.status,
+      code: payload.error?.code
+    });
+  }
+  return payload.data;
+}
+
+async function fetchProfile(accessToken: string): Promise<Profile> {
+  return request<Profile>("/auth/me", { headers: { Authorization: `Bearer ${accessToken}` } });
+}
+
+async function renewSession(current: StoredSession): Promise<StoredSession> {
+  const tokens = await request<{ accessToken: string; refreshToken: string }>("/auth/refresh", {
+    method: "POST",
+    body: JSON.stringify({ refreshToken: current.refreshToken, organizationSlug: current.organizationSlug })
+  });
+  const profile = await fetchProfile(tokens.accessToken);
+  return { ...current, ...tokens, profile };
+}
+
+function saveSession(value: StoredSession | null) {
+  if (value) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(value));
+  else sessionStorage.removeItem(STORAGE_KEY);
+}
+
+const navigation = [
+  { id: "overview", label: "Visão geral", icon: "⌂", available: true },
+  { id: "members", label: "Membros", icon: "♙", available: false },
+  { id: "committees", label: "Comissões", icon: "▤", available: false },
+  { id: "projects", label: "Projectos", icon: "◇", available: false },
+  { id: "reports", label: "Relatórios", icon: "▥", available: false },
+  { id: "settings", label: "Definições", icon: "⚙", available: false }
+];
 
 export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [organizationSlug, setOrganizationSlug] = useState("jimu-can");
-  const [session, setSession] = useState<LoginResponse | null>(() => {
-    const saved = sessionStorage.getItem("gjm_session");
-    return saved ? JSON.parse(saved) as LoginResponse : null;
-  });
+  const [session, setSession] = useState<StoredSession | null>(null);
+  const [activePage, setActivePage] = useState("overview");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    async function restore() {
+      const saved = readStoredSession();
+      if (!saved) {
+        if (active) setCheckingSession(false);
+        return;
+      }
+      try {
+        let restored: StoredSession;
+        try {
+          const profile = await fetchProfile(saved.accessToken);
+          restored = { ...saved, profile };
+        } catch (err) {
+          const status = (err as { status?: number }).status;
+          if (status !== 401) throw err;
+          restored = await renewSession(saved);
+        }
+        if (active) {
+          saveSession(restored);
+          setSession(restored);
+        }
+      } catch {
+        saveSession(null);
+        if (active) setSession(null);
+      } finally {
+        if (active) setCheckingSession(false);
+      }
+    }
+    void restore();
+    return () => { active = false; };
+  }, []);
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const response = await fetch(`${API_URL}/auth/login`, {
+      const result = await request<Omit<StoredSession, "profile" | "organizationSlug"> & { organization: { slug: string } }>("/auth/login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, organizationSlug })
+        body: JSON.stringify({ email: email.trim(), password, organizationSlug: organizationSlug.trim().toLowerCase() })
       });
-      const payload = await response.json();
-      if (!response.ok || !payload.success) {
-        throw new Error(payload.error?.message ?? "Não foi possível iniciar sessão.");
-      }
-      const data = payload.data as LoginResponse;
-      sessionStorage.setItem("gjm_session", JSON.stringify(data));
-      setSession(data);
+      const profile = await fetchProfile(result.accessToken);
+      const next: StoredSession = {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        organizationSlug: result.organization.slug,
+        profile
+      };
+      saveSession(next);
+      setSession(next);
       setPassword("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha de comunicação com o servidor.");
@@ -47,71 +138,97 @@ export default function App() {
   }
 
   async function handleLogout() {
-    if (session?.refreshToken) {
+    const current = session;
+    saveSession(null);
+    setSession(null);
+    if (current?.refreshToken) {
       try {
-        await fetch(`${API_URL}/auth/logout`, {
+        await request("/auth/logout", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refreshToken: session.refreshToken })
+          body: JSON.stringify({ refreshToken: current.refreshToken })
         });
       } catch {
-        // A sessão local será terminada mesmo se a API estiver indisponível.
+        setError("A sessão foi terminada neste dispositivo, mas não foi possível confirmar a revogação no servidor.");
       }
     }
-    sessionStorage.removeItem("gjm_session");
-    setSession(null);
   }
 
-  if (session) {
+  if (checkingSession) {
+    return <main className="loading-screen"><div className="loading-mark">GJ</div><span>A verificar a sua sessão...</span></main>;
+  }
+
+  if (!session) {
     return (
-      <main className="app-shell">
-        <section className="welcome-card dashboard-card">
-          <div className="brand-mark">GJ</div>
-          <span className="eyebrow">ÁREA DE ACESSO</span>
-          <h1>Bem-vindo, {session.user.fullName.split(" ")[0]}.</h1>
-          <p>A autenticação foi concluída com sucesso.</p>
-          <div className="info-panel">
-            <span>Organização</span>
-            <strong>{session.organization.name}</strong>
-            <span>Perfil de acesso</span>
-            <strong>{session.roles.join(", ") || "Membro"}</strong>
-            <span>Email</span>
-            <strong>{session.user.email}</strong>
+      <main className="auth-layout">
+        <section className="auth-aside">
+          <div className="aside-brand"><span className="brand-symbol">GJ</span><span>GestJuveMetodista</span></div>
+          <div className="aside-copy">
+            <span className="eyebrow light">GESTÃO · ORGANIZAÇÃO · SERVIÇO</span>
+            <h2>Uma juventude organizada constrói um futuro melhor.</h2>
+            <p>Uma plataforma para acompanhar pessoas, comissões, projectos e actividades da juventude metodista.</p>
           </div>
-          <button className="primary-button" type="button" onClick={handleLogout}>Terminar sessão</button>
-          <p className="footnote">Esta é a primeira área autenticada. Os módulos de gestão serão ligados nas próximas etapas.</p>
+          <span className="aside-foot">Plataforma de Gestão Juvenil</span>
+        </section>
+        <section className="auth-main">
+          <div className="auth-card">
+            <div className="mobile-brand"><span className="brand-symbol">GJ</span> GestJuveMetodista</div>
+            <span className="eyebrow">BEM-VINDO DE VOLTA</span>
+            <h1>Iniciar sessão</h1>
+            <p className="auth-description">Introduza os seus dados para aceder à sua organização.</p>
+            <form onSubmit={handleLogin}>
+              <label htmlFor="email">Endereço de email</label>
+              <input id="email" type="email" autoComplete="username" placeholder="nome@exemplo.com" value={email} onChange={e => setEmail(e.target.value)} required />
+              <label htmlFor="password">Palavra-passe</label>
+              <input id="password" type="password" autoComplete="current-password" placeholder="A sua palavra-passe" value={password} onChange={e => setPassword(e.target.value)} required />
+              <label htmlFor="organization">Organização</label>
+              <input id="organization" type="text" autoComplete="organization" placeholder="Identificador da organização" value={organizationSlug} onChange={e => setOrganizationSlug(e.target.value)} required />
+              {error && <div className="error-message" role="alert">{error}</div>}
+              <button className="primary-button" type="submit" disabled={loading}>{loading ? <><span className="spinner" /> A validar...</> : "Entrar na plataforma"}</button>
+            </form>
+            <div className="auth-security"><span className="secure-dot" /> Ligação ao servidor protegida</div>
+          </div>
+          <span className="auth-copyright">© {new Date().getFullYear()} GestJuveMetodista</span>
         </section>
       </main>
     );
   }
 
+  const { profile } = session;
+  const firstName = profile.user.fullName.trim().split(/\s+/)[0];
+  const currentPage = navigation.find(item => item.id === activePage) ?? navigation[0];
+
   return (
-    <main className="app-shell">
-      <section className="welcome-card login-card">
-        <div className="brand-mark">GJ</div>
-        <span className="eyebrow">PLATAFORMA DE GESTÃO JUVENIL</span>
-        <h1>GestJuveMetodista</h1>
-        <p className="intro">Inicie sessão para aceder à plataforma de gestão da juventude.</p>
+    <main className="app-layout">
+      <aside className="sidebar">
+        <div className="sidebar-brand"><span className="brand-symbol">GJ</span><span>GestJuve<span className="brand-muted">Metodista</span></span></div>
+        <div className="org-switcher"><span className="org-avatar">{profile.organization.name.slice(0, 1).toUpperCase()}</span><span className="org-text"><strong>{profile.organization.name}</strong><small>{profile.organization.slug}</small></span><span className="chevron">⌄</span></div>
+        <span className="nav-caption">MENU PRINCIPAL</span>
+        <nav className="side-nav" aria-label="Menu principal">
+          {navigation.map(item => (
+            <button key={item.id} type="button" className={`nav-item ${activePage === item.id ? "active" : ""}`} disabled={!item.available} onClick={() => setActivePage(item.id)} title={item.available ? item.label : "Módulo em desenvolvimento"}>
+              <span className="nav-icon">{item.icon}</span><span>{item.label}</span>{!item.available && <span className="nav-soon">breve</span>}
+            </button>
+          ))}
+        </nav>
+        <div className="sidebar-bottom"><div className="help-card"><strong>Precisa de ajuda?</strong><p>Os módulos serão disponibilizados gradualmente.</p></div><div className="sidebar-version">Versão inicial · Ambiente de desenvolvimento</div></div>
+      </aside>
 
-        <form onSubmit={handleLogin}>
-          <label htmlFor="email">Email</label>
-          <input id="email" type="email" autoComplete="username" placeholder="seu@email.com" value={email} onChange={e => setEmail(e.target.value)} required />
-
-          <label htmlFor="password">Palavra-passe</label>
-          <input id="password" type="password" autoComplete="current-password" placeholder="Introduza a sua palavra-passe" value={password} onChange={e => setPassword(e.target.value)} required />
-
-          <label htmlFor="organization">Identificador da organização</label>
-          <input id="organization" type="text" placeholder="ex.: jimu-can" value={organizationSlug} onChange={e => setOrganizationSlug(e.target.value)} required />
-
-          {error && <div className="error-message" role="alert">{error}</div>}
-
-          <button className="primary-button" type="submit" disabled={loading}>
-            {loading ? "A validar..." : "Iniciar sessão"}
-          </button>
-        </form>
-        <div className="login-footer"><span className="status-dot" /> Ambiente de desenvolvimento</div>
+      <section className="workspace">
+        <header className="topbar"><div className="breadcrumb">GestJuveMetodista <span>/</span> {currentPage.label}</div><div className="topbar-right"><span className="environment-tag"><i /> Desenvolvimento</span><div className="user-menu"><span className="user-avatar">{firstName.slice(0, 1).toUpperCase()}</span><span className="user-menu-text"><strong>{profile.user.fullName}</strong><small>{profile.roles.join(" · ") || "Membro"}</small></span><button type="button" className="logout-button" onClick={handleLogout}>Sair</button></div></div></header>
+        <div className="page-content">
+          <div className="page-heading"><div><span className="eyebrow">PAINEL DE CONTROLO</span><h1>Bom dia, {firstName}.</h1><p>Bem-vindo ao espaço de gestão da sua organização.</p></div><div className="today-chip">{new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(new Date())}</div></div>
+          <section className="welcome-banner"><div><span className="banner-label">ORGANIZAÇÃO ACTIVA</span><h2>{profile.organization.name}</h2><p>O seu acesso está activo. A partir daqui poderá acompanhar a actividade da organização à medida que os módulos forem disponibilizados.</p></div><div className="banner-emblem">GJ</div></section>
+          <div className="section-title"><div><h2>Área de trabalho</h2><p>Os módulos do sistema serão activados por etapas.</p></div></div>
+          <div className="module-grid">
+            <article className="module-card"><span className="module-icon blue">♙</span><div><h3>Membros</h3><p>Registo e acompanhamento dos participantes da organização.</p></div><span className="module-status">Em desenvolvimento</span></article>
+            <article className="module-card"><span className="module-icon violet">▤</span><div><h3>Comissões</h3><p>Estrutura, responsáveis e composição das comissões.</p></div><span className="module-status">Em desenvolvimento</span></article>
+            <article className="module-card"><span className="module-icon amber">◇</span><div><h3>Projectos</h3><p>Planeamento e acompanhamento de projectos e actividades.</p></div><span className="module-status">Em desenvolvimento</span></article>
+            <article className="module-card"><span className="module-icon green">▥</span><div><h3>Relatórios</h3><p>Actualizações semanais, relatórios mensais e semestrais.</p></div><span className="module-status">Em desenvolvimento</span></article>
+          </div>
+          <section className="account-panel"><div><span className="eyebrow">A SUA CONTA</span><h2>Dados de acesso</h2></div><div className="account-details"><div><small>Nome completo</small><strong>{profile.user.fullName}</strong></div><div><small>Email</small><strong>{profile.user.email}</strong></div><div><small>Perfil na organização</small><strong>{profile.roles.join(", ") || "Sem perfil atribuído"}</strong></div><div><small>Fuso horário</small><strong>{profile.organization.timezone}</strong></div></div></section>
+          <footer className="page-footer">GestJuveMetodista <span>·</span> Gestão juvenil com organização e transparência.</footer>
+        </div>
       </section>
-      <p className="copyright">GestJuveMetodista · Plataforma de Gestão Juvenil</p>
     </main>
   );
 }
