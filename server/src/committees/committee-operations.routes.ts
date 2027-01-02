@@ -97,7 +97,7 @@ committeeOperationsRouter.get("/:id/operations", requirePermission("committees.r
          COUNT(*) FILTER (WHERE record_type = 'PUBLICATION' AND status = 'PUBLISHED')::int AS publications,
          COUNT(*) FILTER (WHERE record_type = 'TASK' AND status IN ('PLANNED','IN_PROGRESS','PENDING'))::int AS openTasks
        FROM committee_operational_records
-       WHERE organization_id = :organizationId AND (:organizationAgenda = TRUE OR committee_id = :committeeId)`,
+       WHERE organization_id = :organizationId AND (committee_id = :committeeId OR (:organizationAgenda = TRUE AND record_type = 'ACTIVITY'))`,
       { replacements: { organizationId: req.auth!.organizationId, committeeId: req.params.id, organizationAgenda }, type: QueryTypes.SELECT }
     );
     const metrics = await sequelize.query(
