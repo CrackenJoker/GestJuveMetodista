@@ -3,13 +3,13 @@ import { z } from "zod";
 export const createCommitteeSchema = z.object({
   name: z.string().trim().min(3).max(140),
   description: z.string().trim().max(2000).optional().transform(value => value || null),
-  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","ADOLESCENTS","OTHER"]).nullable().optional()
+  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","ADOLESCENTS","OTHER"]).default("OTHER")
 });
 export const updateCommitteeSchema = z.object({
   name: z.string().trim().min(3).max(140).optional(),
   description: z.string().trim().max(2000).optional().transform(value => value === undefined ? undefined : value || null),
   status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
-  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","STUDIES_PROJECTS","ADOLESCENTS","OTHER"]).nullable().optional()
+  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","ADOLESCENTS","OTHER"]).optional()
 }).refine(value => Object.keys(value).length > 0, { message: "Indique pelo menos um campo." });
 export const addCommitteeMemberSchema = z.object({
   participantId: z.string().uuid(),
