@@ -43,18 +43,22 @@ secretariatRouter.get("/stats", canRead, async (req,res) => {
     const ageGroups: Record<string,number> = {"12–14":0,"15–17":0,"18–21":0,"22–25":0,"Fora da faixa":0,"Sem data":0};
     const group = (field:string) => rows.reduce((acc:any,r)=>{ const k=String(r.get(field)||"Não informado"); acc[k]=(acc[k]||0)+1; return acc; },{});
     let eligibleYouth = 0;
+    let activeYouth = 0;
     let outsideAgeRange = 0;
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Luanda", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
     for (const r of rows) {
       const d = r.get("birthDate") as string | null;
       if (!d) { ageGroups["Sem data"]++; continue; }
       const age = ageOnDate(d, today);
-      if (age >= 12 && age <= 25) eligibleYouth++; else outsideAgeRange++;
+      if (age >= 12 && age <= 25) {
+        eligibleYouth++;
+        if (r.get("status") === "ACTIVE" && r.get("membershipState") === "ACTIVE") activeYouth++;
+      } else outsideAgeRange++;
       const k = age < 12 || age > 25 ? "Fora da faixa" : age <= 14 ? "12–14" : age <= 17 ? "15–17" : age <= 21 ? "18–21" : "22–25";
       ageGroups[k]++;
     }
     return res.json({success:true,data:{
-      total:rows.length, eligibleYouth, outsideAgeRange, active:active.length, inactive:rows.length-active.length,
+      total:rows.length, eligibleYouth, activeYouth, outsideAgeRange, active:active.length, inactive:rows.length-active.length,
       categories:group("membershipCategory"), states:group("membershipState"), ageGroups,
       gender:group("gender"), localities:group("locality"), education:group("educationLevel"),
       employment:group("employmentStatus"), generatedAt:new Date().toISOString()
