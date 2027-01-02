@@ -1301,3 +1301,12 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .committee-dashboard-kpis article { padding: 13px; }
   .committee-dashboard-kpis article strong { font-size: 21px; }
 }
+
+.theme-dark .committee-dashboard-kpis article {
+  background: #172536;
+  border-color: #2c3e50;
+}
+.theme-dark .committee-dashboard-kpis article span,
+.theme-dark .committee-dashboard-kpis article small { color: #aebdcb; }
+.theme-dark .committee-dashboard-kpis article strong { color: #dce7f0; }
+.theme-dark .committee-execution-track { background: #2a3d50; }
