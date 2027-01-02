@@ -7,7 +7,7 @@ import { QueryInterface } from "sequelize";
  */
 export async function up(queryInterface: QueryInterface): Promise<void> {
   await queryInterface.sequelize.query(
-    "UPDATE committees SET committee_type_code = 'OTHER' WHERE committee_type_code = 'STUDIES_PROJECTS'"
+    "UPDATE committees SET committee_type_code = 'OTHER' WHERE committee_type_code = 'STUDIES_PROJECTS' OR committee_type_code IS NULL"
   );
 }
 
