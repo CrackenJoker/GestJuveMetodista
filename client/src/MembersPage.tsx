@@ -1,3 +1,4 @@
+import { isYouthAgeEligible, youthAgeLabel } from "./shared/youth-age";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type Member = {
@@ -26,14 +27,7 @@ const getAge = (birthDate: string | null) => {
   if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age--;
   return age;
 };
-const ageLabel = (birthDate: string | null) => {
-  const age = getAge(birthDate);
-  return age === null ? "Idade por confirmar" : `${age} anos`;
-};
-const isEligibleYouth = (birthDate: string | null) => {
-  const age = getAge(birthDate);
-  return age !== null && age >= 12 && age <= 25;
-};
+
 
 export default function MembersPage({ accessToken, apiUrl, canManageMembers, canManageAccounts }: Props) {
   const [members, setMembers] = useState<Member[]>([]);
@@ -162,11 +156,11 @@ export default function MembersPage({ accessToken, apiUrl, canManageMembers, can
               {loading ? <tr><td colSpan={canManageMembers ? 5 : 4} className="table-empty">A carregar membros...</td></tr> :
                 members.length === 0 ? <tr><td colSpan={canManageMembers ? 5 : 4} className="table-empty">Ainda não existem membros para os filtros seleccionados.</td></tr> :
                 members.map(member => <tr key={member.id}>
-                  <td><strong className="member-name">{member.fullName}</strong><small className="member-subtitle">{ageLabel(member.birthDate)} · {member.email ?? "Sem email registado"}</small></td>
+                  <td><strong className="member-name">{member.fullName}</strong><small className="member-subtitle">{youthAgeLabel(member.birthDate)} · {member.email ?? "Sem email registado"}</small></td>
                   <td>{member.phone ?? "—"}</td>
                   <td>{new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(member.joinedAt))}</td>
                   <td><span className={`member-status ${member.status.toLowerCase()}`}>{member.status === "ACTIVE" ? "Activo" : "Inactivo"}</span></td>
-                  {canManageMembers && <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && isEligibleYouth(member.birthDate) && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && !member.birthDate && <button type="button" onClick={() => openEdit(member)}>Completar nascimento</button>}{canManageAccounts && member.birthDate && !isEligibleYouth(member.birthDate) && <small className="member-age-guidance">Fora da faixa 12–25</small>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>}
+                  {canManageMembers && <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && isYouthAgeEligible(member.birthDate) && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && !member.birthDate && <button type="button" onClick={() => openEdit(member)}>Completar nascimento</button>}{canManageAccounts && member.birthDate && !isEligibleYouth(member.birthDate) && <small className="member-age-guidance">Fora da faixa 12–25</small>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>}
                 </tr>)}
             </tbody>
           </table>
