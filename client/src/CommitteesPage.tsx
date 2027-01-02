@@ -12,6 +12,8 @@ type Participant = { id: string; fullName: string; email: string | null; status:
 type Assignment = { id: string; functionTitle: string | null; isLeader: boolean; status: string; joinedAt: string; participant: Participant };
 type CommitteeDetail = Committee & { members: Assignment[] };
 type CommitteeDashboard = { totalUpdates: number; approvedUpdates: number; pendingUpdates: number; returnedUpdates: number; lateUpdates: number; totalActivities: number; completedActivities: number; plannedActivities: number; lastApprovedPeriod: string | null; executionRate: number };
+type OperationalRecord = { id: string; committeeId?: string; committeeName?: string; recordType: "ACTIVITY" | "METRIC" | "PUBLICATION" | "TASK" | "PARTNER"; title: string; description: string | null; eventDate: string | null; location: string | null; status: string; metricKey: string | null; metricValue: number | null; channel: string | null; externalUrl: string | null; createdAt: string };
+type OperationalData = { records: OperationalRecord[]; summary: { activities?: number; completed?: number; planned?: number; publications?: number; openTasks?: number }; metrics: { metricKey: string; value: number }[]; organizationAgenda: boolean };
 type Props = { accessToken: string; apiUrl: string; roles: string[] };
 type Envelope<T> = { success: boolean; data?: T; error?: { message?: string } };
 type CommitteeProfile = { focus: string; purpose: string; priorities: string[]; routine: string[]; evidence: string[]; indicators: string[] };
@@ -49,6 +51,16 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   const [items, setItems] = useState<Committee[]>([]);
   const [selected, setSelected] = useState<CommitteeDetail | null>(null);
   const [dashboardStats, setDashboardStats] = useState<CommitteeDashboard | null>(null);
+  const [operations, setOperations] = useState<OperationalData | null>(null);
+  const [operationType, setOperationType] = useState<OperationalRecord["recordType"]>("ACTIVITY");
+  const [operationTitle, setOperationTitle] = useState("");
+  const [operationDescription, setOperationDescription] = useState("");
+  const [operationDate, setOperationDate] = useState("");
+  const [operationLocation, setOperationLocation] = useState("");
+  const [operationStatus, setOperationStatus] = useState("PLANNED");
+  const [operationMetricKey, setOperationMetricKey] = useState("");
+  const [operationMetricValue, setOperationMetricValue] = useState("");
+  const [operationChannel, setOperationChannel] = useState("");
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
@@ -101,6 +113,39 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   function openEdit() { if (!selected) return; setName(selected.name); setDescription(selected.description ?? ""); setCommitteeTypeCode(selected.committeeTypeCode ?? ""); setError(""); setModal("edit"); }
   function openAssign() { setParticipantId(""); setFunctionTitle(""); setIsLeader(false); setError(""); setModal("assign"); }
   function openResponsible() { setParticipantId(selected?.members.find(member => member.isLeader)?.participant.id ?? ""); setFunctionTitle("Responsável"); setError(""); setModal("responsible"); }
+
+  const canOperate = roles.some(role => ["COMMITTEE_COORDINATOR", "COMMITTEE_SECRETARY"].includes(role));
+  const metricSuggestions: Record<string, string[]> = {
+    EVANGELISM: ["people_reached", "new_converts", "revived_people", "discipleship_followups", "worship_attendance"],
+    COMMUNICATION_INFORMATION: ["posts_published", "announcements", "events_covered", "reach"],
+    SOCIAL_COMMUNITY: ["people_supported", "families_supported", "volunteers", "donations_delivered"],
+    ADOLESCENTS: ["adolescents_participating", "sessions_held", "attendance"],
+    CULTURE: ["rehearsals", "presentations", "artists_participating"],
+    RECREATION_SPORTS: ["training_sessions", "matches_played", "participants"],
+    FRATERNITY_ECUMENISM: ["partner_meetings", "visits", "active_partnerships"]
+  };
+  async function saveOperationalRecord(event: FormEvent) {
+    event.preventDefault();
+    if (!selected) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await api<OperationalRecord>(`${apiUrl}/committees/${selected.id}/operations`, accessToken, {
+        method: "POST",
+        body: JSON.stringify({
+          recordType: operationType, title: operationTitle, description: operationDescription || null,
+          eventDate: operationDate || null, location: operationLocation || null, status: operationStatus,
+          metricKey: operationType === "METRIC" ? operationMetricKey : null,
+          metricValue: operationType === "METRIC" ? Number(operationMetricValue) : null,
+          channel: operationType === "PUBLICATION" ? operationChannel || null : null
+        })
+      });
+      setOperationTitle(""); setOperationDescription(""); setOperationDate(""); setOperationLocation("");
+      setOperationMetricKey(""); setOperationMetricValue(""); setOperationChannel(""); setOperationStatus("PLANNED");
+      setNotice("Registo operacional guardado.");
+      await loadDetail(selected.id);
+    } catch (err) { setError(err instanceof Error ? err.message : "Não foi possível guardar o registo."); }
+    finally { setSaving(false); }
+  }
 
   async function saveCommittee(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
@@ -223,6 +268,32 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
               <p className="dashboard-empty">Este perfil orienta o trabalho da comissão. As actividades e resultados oficiais continuam a ser registados nas actualizações semanais, evitando duplicação de informação.</p>
             </>;
           })()}
+        </section>
+        <section className="committee-operations-panel">
+          <div className="committee-operations-heading"><div><span className="eyebrow">ERP DA COMISSÃO</span><h3>{selected.committeeTypeCode === "COMMUNICATION_INFORMATION" ? "Agenda institucional e comunicação" : "Gestão operacional"}</h3><p>{selected.committeeTypeCode === "COMMUNICATION_INFORMATION" ? "Actividades comunicadas pelas comissões, publicações e cobertura institucional." : "Registe actividades, tarefas e indicadores da missão desta comissão."}</p></div><span className="dashboard-chart-tag">{operations?.organizationAgenda ? "Agenda de todas as comissões" : "Dados desta comissão"}</span></div>
+          <div className="committee-operations-kpis">
+            <article><span>Actividades registadas</span><strong>{operations?.summary.activities ?? 0}</strong></article>
+            <article><span>Concluídas</span><strong>{operations?.summary.completed ?? 0}</strong></article>
+            <article><span>Por realizar</span><strong>{operations?.summary.planned ?? 0}</strong></article>
+            <article><span>{selected.committeeTypeCode === "COMMUNICATION_INFORMATION" ? "Publicações feitas" : "Tarefas em aberto"}</span><strong>{selected.committeeTypeCode === "COMMUNICATION_INFORMATION" ? operations?.summary.publications ?? 0 : operations?.summary.openTasks ?? 0}</strong></article>
+          </div>
+          {operations?.metrics && operations.metrics.length > 0 && <div className="committee-metric-list"><h4>Indicadores específicos acumulados</h4>{operations.metrics.map(metric => <div key={metric.metricKey}><span>{metric.metricKey.replaceAll("_", " ")}</span><strong>{metric.value}</strong></div>)}</div>}
+          {canOperate && <form className="committee-operation-form" onSubmit={saveOperationalRecord}>
+            <h4>Novo registo operacional</h4>
+            <div className="committee-operation-fields">
+              <label>Tipo de registo<select value={operationType} onChange={e => setOperationType(e.target.value as OperationalRecord["recordType"])}><option value="ACTIVITY">Actividade / evento</option><option value="TASK">Tarefa</option><option value="METRIC">Indicador / resultado</option>{selected.committeeTypeCode === "COMMUNICATION_INFORMATION" && <option value="PUBLICATION">Publicação</option>}{selected.committeeTypeCode === "FRATERNITY_ECUMENISM" && <option value="PARTNER">Parceiro institucional</option>}</select></label>
+              <label>Título / designação<input required minLength={3} maxLength={180} value={operationTitle} onChange={e => setOperationTitle(e.target.value)} placeholder={operationType === "PUBLICATION" ? "Ex.: Publicação do calendário mensal" : "Descreva o registo"} /></label>
+              {operationType !== "METRIC" && <><label>Data<input type="date" value={operationDate} onChange={e => setOperationDate(e.target.value)} /></label><label>Local<input maxLength={180} value={operationLocation} onChange={e => setOperationLocation(e.target.value)} placeholder="Local da actividade" /></label></>}
+              {operationType === "METRIC" && <><label>Indicador<select required value={operationMetricKey} onChange={e => setOperationMetricKey(e.target.value)}><option value="">Seleccione o indicador</option>{(metricSuggestions[selected.committeeTypeCode ?? ""] ?? ["resultados", "participantes"]).map(key => <option key={key} value={key}>{key.replaceAll("_", " ")}</option>)}</select></label><label>Valor registado<input required type="number" min="0" step="1" value={operationMetricValue} onChange={e => setOperationMetricValue(e.target.value)} /></label></>}
+              {operationType === "PUBLICATION" && <label>Canal<select value={operationChannel} onChange={e => setOperationChannel(e.target.value)}><option value="">Seleccione</option><option>Facebook</option><option>Instagram</option><option>WhatsApp</option><option>Website</option><option>Outro</option></select></label>}
+              <label>Estado<select value={operationStatus} onChange={e => setOperationStatus(e.target.value)}><option value="PLANNED">Planeado</option><option value="IN_PROGRESS">Em curso</option><option value="COMPLETED">Concluído</option><option value="POSTPONED">Adiado</option><option value="CANCELLED">Cancelado</option>{operationType === "PUBLICATION" && <option value="PUBLISHED">Publicado</option>}</select></label>
+            </div>
+            <label>Descrição / observações<textarea rows={2} maxLength={4000} value={operationDescription} onChange={e => setOperationDescription(e.target.value)} placeholder="Objectivo, resultado, notas ou referência..." /></label>
+            {error && <div className="error-message">{error}</div>}
+            <button className="primary-button" type="submit" disabled={saving}>{saving ? "A guardar..." : "Guardar registo"}</button>
+          </form>}
+          <div className="committee-operations-heading list"><div><h4>{operations?.organizationAgenda ? "Agenda das comissões" : "Registos recentes"}</h4><p>{operations?.organizationAgenda ? "Eventos planeados e realizados pelas comissões da organização." : "Histórico operacional desta comissão."}</p></div></div>
+          {!operations || operations.records.length === 0 ? <div className="committee-empty-small">Ainda não existem registos operacionais. Os novos registos aparecerão aqui.</div> : <div className="committee-operation-list">{operations.records.map(record => <article key={record.id}><div className="committee-operation-date">{record.eventDate ? new Date(record.eventDate + "T12:00:00").toLocaleDateString("pt-PT") : "Sem data"}</div><div className="committee-operation-main"><strong>{record.title}</strong><small>{record.committeeName && record.committeeName !== selected.name ? record.committeeName + " · " : ""}{record.location || record.channel || record.recordType}</small>{record.description && <p>{record.description}</p>}</div><span className={`committee-operation-status ${record.status.toLowerCase()}`}>{record.status === "COMPLETED" ? "Concluída" : record.status === "PUBLISHED" ? "Publicada" : record.status === "IN_PROGRESS" ? "Em curso" : record.status === "CANCELLED" ? "Cancelada" : record.status === "POSTPONED" ? "Adiada" : "Planeada"}</span></article>)}</div>}
         </section>
         <div className="committee-members-heading"><h3>Composição</h3><span>{selected.members.length} membros activos</span></div>
         {selected.members.length === 0 ? <div className="committee-empty-small">Ainda não existem membros associados a esta comissão.</div> :
