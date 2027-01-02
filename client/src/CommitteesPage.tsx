@@ -38,6 +38,22 @@ const committeeSymbols: Record<string, string> = {
   CULTURE: "✺", SOCIAL_COMMUNITY: "♡", RECREATION_SPORTS: "↗", ADOLESCENTS: "◇", OTHER: "✳"
 };
 const defaultCommitteeProfile = committeeProfiles.OTHER;
+const operationalMetricLabels: Record<string, string> = {
+  people_reached: "Pessoas alcançadas", new_converts: "Novas decisões de fé",
+  revived_people: "Pessoas reavivadas", discipleship_followups: "Acompanhamentos / discipulados",
+  worship_attendance: "Participação nos cultos", posts_published: "Publicações realizadas",
+  announcements: "Comunicados divulgados", events_covered: "Actividades cobertas",
+  reach: "Alcance das publicações", people_supported: "Pessoas apoiadas",
+  families_supported: "Famílias apoiadas", volunteers: "Voluntários envolvidos",
+  donations_delivered: "Doações entregues", adolescents_participating: "Adolescentes participantes",
+  sessions_held: "Sessões realizadas", attendance: "Presenças registadas",
+  rehearsals: "Ensaios realizados", presentations: "Apresentações realizadas",
+  artists_participating: "Artistas participantes", training_sessions: "Treinos realizados",
+  matches_played: "Jogos disputados", participants: "Participantes",
+  partner_meetings: "Encontros com parceiros", visits: "Visitas realizadas",
+  active_partnerships: "Parcerias activas"
+};
+
 
 
 async function api<T>(url: string, token: string, init?: RequestInit): Promise<T> {
@@ -280,7 +296,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
             <article><span>Por realizar</span><strong>{operations?.summary.planned ?? 0}</strong></article>
             <article><span>{selected.committeeTypeCode === "COMMUNICATION_INFORMATION" ? "Publicações feitas" : "Tarefas em aberto"}</span><strong>{selected.committeeTypeCode === "COMMUNICATION_INFORMATION" ? operations?.summary.publications ?? 0 : operations?.summary.openTasks ?? 0}</strong></article>
           </div>
-          {operations?.metrics && operations.metrics.length > 0 && <div className="committee-metric-list"><h4>Indicadores específicos acumulados</h4>{operations.metrics.map(metric => <div key={metric.metricKey}><span>{metric.metricKey.replaceAll("_", " ")}</span><strong>{metric.value}</strong></div>)}</div>}
+          {operations?.metrics && operations.metrics.length > 0 && <div className="committee-metric-list"><h4>Indicadores específicos acumulados</h4>{operations.metrics.map(metric => <div key={metric.metricKey}><span>{(operationalMetricLabels[metric.metricKey] ?? metric.metricKey.replaceAll("_", " "))}</span><strong>{metric.value}</strong></div>)}</div>}
           {canOperate && <form className="committee-operation-form" onSubmit={saveOperationalRecord}>
             <h4>Novo registo operacional</h4>
             <div className="committee-operation-fields">
