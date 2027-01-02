@@ -39,7 +39,10 @@ membersRouter.get("/", requirePermission("members.read"), requireRole("ADMIN", "
 
 membersRouter.post("/", requirePermission("members.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = createParticipantSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados do membro inválidos.", details: parsed.error.flatten() } });
+  if (!parsed.success) {
+    const birthDateError = parsed.error.issues.find(issue => issue.path[0] === "birthDate");
+    return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: birthDateError?.message ?? "Dados do membro inválidos.", details: parsed.error.flatten() } });
+  }
   try {
     if (parsed.data.email) {
       const existing = await OrganizationParticipant.findOne({ where: { organizationId: req.auth!.organizationId, email: { [Op.iLike]: parsed.data.email } } });
