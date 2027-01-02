@@ -47,18 +47,20 @@ async function syncCommitteeAccessRoles(
   for (const code of committeeRoleCodes) {
     const role = roles.find(item => item.code === code);
     if (!role) throw new Error(`Perfil de acesso não configurado: ${code}. Execute o seed de permissões.`);
-    const activeAssignment = await UserRole.findOne({
-      where: { organizationId, membershipId: participant.membershipId, roleId: role.id, isActive: true },
+    const roleAssignment = await UserRole.findOne({
+      where: { organizationId, membershipId: participant.membershipId, roleId: role.id },
       transaction
     });
-    if (desired.has(code) && !activeAssignment) {
+    if (desired.has(code) && !roleAssignment) {
       await UserRole.create({
         id: randomUUID(), organizationId, membershipId: participant.membershipId,
         roleId: role.id, isDirector: false, isActive: true, assignedBy,
         assignedAt: new Date(), revokedAt: null
       }, { transaction });
-    } else if (!desired.has(code) && activeAssignment) {
-      await activeAssignment.update({ isActive: false, revokedAt: new Date() }, { transaction });
+    } else if (desired.has(code) && roleAssignment && !roleAssignment.isActive) {
+      await roleAssignment.update({ isActive: true, revokedAt: null, assignedBy, assignedAt: new Date() }, { transaction });
+    } else if (!desired.has(code) && roleAssignment?.isActive) {
+      await roleAssignment.update({ isActive: false, revokedAt: new Date() }, { transaction });
     }
   }
 }
