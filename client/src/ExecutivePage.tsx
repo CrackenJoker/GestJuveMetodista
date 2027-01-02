@@ -1,6 +1,7 @@
+import { isYouthAgeEligible } from "./shared/youth-age";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
-type Participant = { id: string; fullName: string; email: string | null; membershipId: string | null };
+type Participant = { id: string; fullName: string; email: string | null; membershipId: string | null; birthDate: string | null };
 type Appointment = {
   id: string; positionCode: string; positionTitle: string; startDate: string; endDate: string | null;
   status: "ACTIVE" | "ENDED"; endedAt: string | null;
@@ -51,7 +52,7 @@ export default function ExecutivePage({ accessToken, apiUrl, canManage }: Props)
   const active = data.appointments.filter(item => item.status === "ACTIVE");
   const history = data.appointments.filter(item => item.status !== "ACTIVE");
   const occupied = new Set(active.map(item => item.participant.id));
-  const available = participants.filter(item => !occupied.has(item.id));
+  const available = participants.filter(item => !occupied.has(item.id) && isYouthAgeEligible(item.birthDate));
 
   function openModal() {
     setParticipantId(""); setPositionCode("VICE_DIRECTOR"); setPositionTitle("");
