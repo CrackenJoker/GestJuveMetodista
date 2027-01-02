@@ -88,7 +88,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
     try {
       if (modal === "create") {
-        await api<Committee>(`${apiUrl}/committees`, accessToken, { method: "POST", body: JSON.stringify({ name, description, committeeTypeCode: committeeTypeCode || null }) });
+        await api<Committee>(`${apiUrl}/committees`, accessToken, { method: "POST", body: JSON.stringify({ name, description, committeeTypeCode: committeeTypeCode || "OTHER" }) });
         setNotice("Comissão criada com sucesso.");
       } else if (selected) {
         await api<Committee>(`${apiUrl}/committees/${selected.id}`, accessToken, { method: "PATCH", body: JSON.stringify({ name, description, committeeTypeCode: committeeTypeCode || null }) });
@@ -174,7 +174,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
           {(() => {
             const profile = committeeProfiles[selected.committeeTypeCode ?? ""] ?? defaultCommitteeProfile;
             return <>
-              <div className="dashboard-panel-heading"><div><span className="eyebrow">MÓDULO OPERACIONAL ESPECIALIZADO</span><h3>{profile.focus}</h3><p>{profile.purpose}</p></div><span className="dashboard-chart-tag">{selected.committeeTypeCode ? "Perfil funcional" : "Perfil geral"}</span></div>
+              <div className="dashboard-panel-heading"><div><span className="eyebrow">MÓDULO OPERACIONAL ESPECIALIZADO</span><h3>{profile.focus}</h3><p>{profile.purpose}</p></div><span className="dashboard-chart-tag">{selected.committeeTypeCode ? "Perfil funcional" : "Perfil geral · classificação pendente"}</span></div>
               <div className="dashboard-chart-grid">
                 <div><h4>Prioridades da comissão</h4><ul>{profile.priorities.map(item => <li key={item}>{item}</li>)}</ul></div>
                 <div><h4>Ciclo de trabalho</h4><ol>{profile.routine.map(item => <li key={item}>{item}</li>)}</ol></div>
