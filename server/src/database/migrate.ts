@@ -13,6 +13,7 @@ import { up as createOrganizationReportProfile, down as dropOrganizationReportPr
 import { up as createSecretariat, down as dropSecretariat } from "./migrations/010-create-secretariat";
 import { up as createFinance, down as dropFinance } from "./migrations/011-create-finance";
 import { up as removeStudiesProjectsCommittee, down as restoreStudiesProjectsCommittee } from "./migrations/012-remove-studies-projects-committee";
+import { up as createCommitteeOperationalRecords, down as dropCommitteeOperationalRecords } from "./migrations/013-create-committee-operational-records";
 
 const migrator = new Umzug({
   migrations: [
@@ -27,7 +28,8 @@ const migrator = new Umzug({
     { name: "009-create-organization-report-profile", up: async () => createOrganizationReportProfile(sequelize.getQueryInterface()), down: async () => dropOrganizationReportProfile(sequelize.getQueryInterface()) },
     { name: "010-create-secretariat", up: async () => createSecretariat(sequelize.getQueryInterface()), down: async () => dropSecretariat(sequelize.getQueryInterface()) },
     { name: "011-create-finance", up: async () => createFinance(sequelize.getQueryInterface()), down: async () => dropFinance(sequelize.getQueryInterface()) },
-    { name: "012-remove-studies-projects-committee", up: async () => removeStudiesProjectsCommittee(sequelize.getQueryInterface()), down: async () => restoreStudiesProjectsCommittee(sequelize.getQueryInterface()) }
+    { name: "012-remove-studies-projects-committee", up: async () => removeStudiesProjectsCommittee(sequelize.getQueryInterface()), down: async () => restoreStudiesProjectsCommittee(sequelize.getQueryInterface()) },
+    { name: "013-create-committee-operational-records", up: async () => createCommitteeOperationalRecords(sequelize.getQueryInterface()), down: async () => dropCommitteeOperationalRecords(sequelize.getQueryInterface()) }
   ],
   context: sequelize.getQueryInterface(),
   storage: new SequelizeStorage({ sequelize }),
