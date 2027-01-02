@@ -101,6 +101,9 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    if (!canManageStructure && !selected && items.length === 1) void loadDetail(items[0].id);
+  }, [items, selected, canManageStructure, loadDetail]);
+  useEffect(() => {
     if (!canManageStructure) {
       setParticipants([]);
       return;
