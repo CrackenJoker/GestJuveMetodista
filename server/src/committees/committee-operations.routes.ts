@@ -59,18 +59,34 @@ committeeOperationsRouter.get("/:id/operations", requirePermission("committees.r
     if (!committees.length) return res.status(404).json({ success: false, error: { code: "COMMITTEE_NOT_FOUND", message: "Comissão não encontrada." } });
     const organizationAgenda = committees[0].committeeTypeCode === "COMMUNICATION_INFORMATION";
     const records = await sequelize.query(
-      `SELECT r.id, r.committee_id AS "committeeId", c.name AS "committeeName",
-              r.record_type AS "recordType", r.title, r.description,
-              r.event_date AS "eventDate", r.location, r.status,
-              r.metric_key AS "metricKey", r.metric_value AS "metricValue",
-              r.channel, r.external_url AS "externalUrl", r.created_at AS "createdAt"
-         FROM committee_operational_records r
-         JOIN committees c ON c.id = r.committee_id AND c.organization_id = r.organization_id
-        WHERE r.organization_id = :organizationId
-          AND (:organizationAgenda = TRUE OR r.committee_id = :committeeId)
-          AND (:organizationAgenda = FALSE OR r.record_type = 'ACTIVITY')
-        ORDER BY r.event_date ASC NULLS LAST, r.created_at DESC
-        LIMIT 150`,
+      `SELECT * FROM (
+         SELECT r.id, r.committee_id AS "committeeId", c.name AS "committeeName",
+                r.record_type AS "recordType", r.title, r.description,
+                r.event_date AS "eventDate", r.location, r.status,
+                r.metric_key AS "metricKey", r.metric_value AS "metricValue",
+                r.channel, r.external_url AS "externalUrl", r.created_at AS "createdAt"
+           FROM committee_operational_records r
+           JOIN committees c ON c.id = r.committee_id AND c.organization_id = r.organization_id
+          WHERE r.organization_id = :organizationId
+            AND (:organizationAgenda = TRUE OR r.committee_id = :committeeId)
+            AND (:organizationAgenda = FALSE OR r.record_type = 'ACTIVITY')
+         UNION ALL
+         SELECT wa.id, wu.source_id AS "committeeId", c.name AS "committeeName",
+                'ACTIVITY'::varchar AS "recordType", wa.title,
+                COALESCE(wa.outcomes, wa.description) AS description,
+                COALESCE(wa.actual_date, wa.planned_date) AS "eventDate",
+                wa.location, wa.status, NULL::varchar AS "metricKey",
+                NULL::numeric AS "metricValue", NULL::varchar AS channel,
+                NULL::text AS "externalUrl", wa.created_at AS "createdAt"
+           FROM weekly_activities wa
+           JOIN weekly_updates wu ON wu.id = wa.weekly_update_id AND wu.organization_id = wa.organization_id
+           JOIN committees c ON c.id = wu.source_id AND c.organization_id = wu.organization_id
+          WHERE wa.organization_id = :organizationId AND wu.source_type = 'COMMITTEE'
+            AND wu.status IN ('SUBMITTED','APPROVED')
+            AND (:organizationAgenda = TRUE OR wu.source_id = :committeeId)
+       ) agenda
+       ORDER BY "eventDate" ASC NULLS LAST, "createdAt" DESC
+       LIMIT 150`,
       { replacements: { organizationId: req.auth!.organizationId, committeeId: req.params.id, organizationAgenda }, type: QueryTypes.SELECT }
     );
     const summary = await sequelize.query(
