@@ -20,15 +20,6 @@ async function api<T>(url: string, token: string, init?: RequestInit): Promise<T
 }
 
 const emptyDraft: Draft = { fullName: "", email: "", phone: "", birthDate: "" };
-const getAge = (birthDate: string | null) => {
-  if (!birthDate) return null;
-  const [year, month, day] = birthDate.slice(0, 10).split("-").map(Number);
-  const today = new Date(); let age = today.getFullYear() - year;
-  if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age--;
-  return age;
-};
-
-
 export default function MembersPage({ accessToken, apiUrl, canManageMembers, canManageAccounts }: Props) {
   const [members, setMembers] = useState<Member[]>([]);
   const [query, setQuery] = useState("");
