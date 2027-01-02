@@ -147,3 +147,26 @@ committeeOperationsRouter.post("/:id/operations", requirePermission("committees.
     return res.status(500).json({ success: false, error: { code: "COMMITTEE_OPERATION_CREATE_FAILED", message: "Não foi possível guardar o registo operacional." } });
   }
 });
+
+const statusSchema = z.object({
+  status: z.enum(["PLANNED", "IN_PROGRESS", "COMPLETED", "POSTPONED", "CANCELLED", "PUBLISHED", "PENDING"])
+});
+
+committeeOperationsRouter.patch("/:id/operations/:recordId", requirePermission("committees.read"), async (req, res) => {
+  const parsed = statusSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Estado operacional inválido." } });
+  try {
+    if (!await access(req, req.params.id, true)) return res.status(403).json({ success: false, error: { code: "COMMITTEE_WRITE_DENIED", message: "Não tem autorização para actualizar esta comissão." } });
+    const rows = await sequelize.query(
+      `UPDATE committee_operational_records
+          SET status = :status, updated_by = :userId, updated_at = NOW()
+        WHERE id = :recordId AND committee_id = :committeeId AND organization_id = :organizationId
+        RETURNING id, status`,
+      { replacements: { status: parsed.data.status, userId: req.auth!.userId, recordId: req.params.recordId, committeeId: req.params.id, organizationId: req.auth!.organizationId }, type: QueryTypes.SELECT }
+    );
+    if (!rows.length) return res.status(404).json({ success: false, error: { code: "OPERATION_NOT_FOUND", message: "Registo operacional não encontrado nesta comissão." } });
+    return res.json({ success: true, data: rows[0] });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "COMMITTEE_OPERATION_UPDATE_FAILED", message: "Não foi possível actualizar o estado do registo." } });
+  }
+});

@@ -174,6 +174,19 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
     finally { setSaving(false); }
   }
 
+  async function updateOperationalStatus(record: OperationalRecord, nextStatus: string) {
+    if (!selected || record.committeeId !== selected.id) return;
+    setError(""); setNotice("");
+    try {
+      await api(apiUrl + "/committees/" + selected.id + "/operations/" + record.id, accessToken, {
+        method: "PATCH", body: JSON.stringify({ status: nextStatus })
+      });
+      setNotice("Estado do registo actualizado.");
+      await loadDetail(selected.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Não foi possível actualizar o estado.");
+    }
+  }
   async function saveCommittee(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
     try {
@@ -320,7 +333,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
             <button className="primary-button" type="submit" disabled={saving}>{saving ? "A guardar..." : "Guardar registo"}</button>
           </form>}
           <div className="committee-operations-heading list"><div><h4>{operations?.organizationAgenda ? "Agenda das comissões" : "Registos recentes"}</h4><p>{operations?.organizationAgenda ? "Eventos planeados e realizados pelas comissões da organização." : "Histórico operacional desta comissão."}</p></div></div>
-          {!operations || operations.records.length === 0 ? <div className="committee-empty-small">Ainda não existem registos operacionais. Os novos registos aparecerão aqui.</div> : <div className="committee-operation-list">{operations.records.map(record => <article key={record.id}><div className="committee-operation-date">{record.eventDate ? new Date(record.eventDate + "T12:00:00").toLocaleDateString("pt-PT") : "Sem data"}</div><div className="committee-operation-main"><strong>{record.title}</strong><small>{record.committeeName && record.committeeName !== selected.name ? record.committeeName + " · " : ""}{record.location || record.channel || record.recordType}</small>{record.description && <p>{record.description}</p>}</div><span className={`committee-operation-status ${record.status.toLowerCase()}`}>{record.status === "COMPLETED" ? "Concluída" : record.status === "PUBLISHED" ? "Publicada" : record.status === "IN_PROGRESS" ? "Em curso" : record.status === "CANCELLED" ? "Cancelada" : record.status === "POSTPONED" ? "Adiada" : "Planeada"}</span></article>)}</div>}
+          {!operations || operations.records.length === 0 ? <div className="committee-empty-small">Ainda não existem registos operacionais. Os novos registos aparecerão aqui.</div> : <div className="committee-operation-list">{operations.records.map(record => <article key={record.id}><div className="committee-operation-date">{record.eventDate ? new Date(record.eventDate + "T12:00:00").toLocaleDateString("pt-PT") : "Sem data"}</div><div className="committee-operation-main"><strong>{record.title}</strong><small>{record.committeeName && record.committeeName !== selected.name ? record.committeeName + " · " : ""}{record.location || record.channel || record.recordType}</small>{record.description && <p>{record.description}</p>}</div>{canOperate && record.committeeId === selected.id ? <select className="committee-operation-status-select" aria-label={"Estado de " + record.title} value={record.status} onChange={e => void updateOperationalStatus(record, e.target.value)}><option value="PLANNED">Planeada</option><option value="IN_PROGRESS">Em curso</option><option value="COMPLETED">Concluída</option><option value="POSTPONED">Adiada</option><option value="CANCELLED">Cancelada</option><option value="PUBLISHED">Publicada</option><option value="PENDING">Pendente</option></select> : <span className={`committee-operation-status ${record.status.toLowerCase()}`}>{record.status === "COMPLETED" ? "Concluída" : record.status === "PUBLISHED" ? "Publicada" : record.status === "IN_PROGRESS" ? "Em curso" : record.status === "CANCELLED" ? "Cancelada" : record.status === "POSTPONED" ? "Adiada" : "Planeada"}</span>}</article>)}</div>}
         </section>
         <div className="committee-members-heading"><h3>Composição</h3><span>{selected.members.length} membros activos</span></div>
         {selected.members.length === 0 ? <div className="committee-empty-small">Ainda não existem membros associados a esta comissão.</div> :
