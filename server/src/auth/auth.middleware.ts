@@ -116,6 +116,10 @@ export function requirePermission(permissionCode: string) {
       res.status(401).json({ success: false, error: { code: "AUTHENTICATION_REQUIRED", message: "Autenticação necessária." } });
       return;
     }
+    if (req.auth.roles.length === 0) {
+      res.status(403).json({ success: false, error: { code: "PERMISSION_DENIED", message: "Não tem permissão para executar esta operação." } });
+      return;
+    }
     try {
       const rows = await sequelize.query<{ allowed: number }>(
         `SELECT 1 AS allowed
