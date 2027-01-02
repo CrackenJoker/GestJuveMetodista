@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { OrganizationParticipant, Project, ProjectMember, Role, UserRole } from "../models";
 import { sequelize } from "../config/database";
+import { isEligibleYouthBirthDate, youthAgeValidationMessage } from "../shared/youth-age";
 import { addProjectMemberSchema, createProjectSchema, listProjectsSchema, updateProjectSchema } from "./projects.schemas";
 
 export const projectsRouter = Router();
@@ -147,6 +148,7 @@ projectsRouter.patch("/:id/coordinator", requirePermission("projects.manage"), r
     if (!project) return res.status(404).json({ success: false, error: { code: "PROJECT_NOT_FOUND", message: "Projecto não encontrado." } });
     const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
     if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
+    if (!participant.birthDate || !isEligibleYouthBirthDate(String(participant.birthDate))) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     await sequelize.transaction(async transaction => {
       const current = await ProjectMember.findOne({ where: { projectId: project.id, organizationId: req.auth!.organizationId, assignmentRole: "COORDINATOR", status: "ACTIVE" }, transaction });
       if (current?.participantId === participant.id) return;
