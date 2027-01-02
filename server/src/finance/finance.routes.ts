@@ -33,7 +33,7 @@ financeRouter.get("/participants",canRead,async(req,res)=>{
  try{
   const rows=await select<Row>(`SELECT id,full_name AS "fullName"
    FROM organization_participants
-   WHERE organization_id=:org AND status='ACTIVE'
+   WHERE organization_id=:org
    ORDER BY full_name ASC`,{org:req.auth!.organizationId});
   return res.json({success:true,data:rows});
  }catch{return res.status(500).json({success:false,error:{code:"FINANCE_PARTICIPANTS_FAILED",message:"Não foi possível carregar a lista de membros."}});}
