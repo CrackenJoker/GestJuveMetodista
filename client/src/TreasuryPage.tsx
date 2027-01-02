@@ -23,7 +23,7 @@ const blankAccount={name:"",accountType:"CASH",openingBalance:"0",description:""
 const blankContribution={title:"",contributionType:"VOLUNTARY",expectedAmount:"",dueDate:"",periodLabel:"",participantId:"",notes:""};
 const blankBudgetLine=():Line=>({direction:"INCOME",category:"",description:"",plannedAmount:"0"});
 export default function TreasuryPage({accessToken,apiUrl,roles}:Props){
- const isDirector=roles.includes("DIRECTOR");const canManage=roles.includes("TREASURER");
+ const isDirector=roles.some(role=>["ADMIN","DIRECTOR"].includes(role));const canManage=roles.includes("TREASURER");
  const [tab,setTab]=useState<Tab>("overview");const [dashboard,setDashboard]=useState<Dashboard|null>(null);
  const [accounts,setAccounts]=useState<Account[]>([]);const [movements,setMovements]=useState<Movement[]>([]);const [budgets,setBudgets]=useState<Budget[]>([]);
  const [contributions,setContributions]=useState<Contribution[]>([]);const [members,setMembers]=useState<Member[]>([]);
