@@ -29,6 +29,16 @@ function csvCell(value:unknown){
 }
 const dateRange=(req:any)=>({from:String(req.query.from||new Date().getFullYear()+"-01-01"),to:String(req.query.to||new Date().toISOString().slice(0,10))});
 
+financeRouter.get("/participants",canRead,async(req,res)=>{
+ try{
+  const rows=await select<Row>(`SELECT id,full_name AS "fullName"
+   FROM organization_participants
+   WHERE organization_id=:org AND status='ACTIVE'
+   ORDER BY full_name ASC`,{org:req.auth!.organizationId});
+  return res.json({success:true,data:rows});
+ }catch{return res.status(500).json({success:false,error:{code:"FINANCE_PARTICIPANTS_FAILED",message:"Não foi possível carregar a lista de membros."}});}
+});
+
 financeRouter.get("/dashboard",canRead,async(req,res)=>{
  const org=req.auth!.organizationId;
  try{
