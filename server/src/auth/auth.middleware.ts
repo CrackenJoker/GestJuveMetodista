@@ -37,6 +37,25 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
          WHERE ur.membership_id = :membershipId
            AND ur.organization_id = :organizationId
            AND ur.is_active = TRUE
+           AND (
+             r.code NOT IN ('COMMITTEE_COORDINATOR', 'COMMITTEE_SECRETARY')
+             OR EXISTS (
+               SELECT 1
+               FROM organization_participants op
+               INNER JOIN committee_members cm ON cm.participant_id = op.id
+                 AND cm.organization_id = op.organization_id
+               INNER JOIN committees c ON c.id = cm.committee_id
+                 AND c.organization_id = cm.organization_id
+               WHERE op.membership_id = :membershipId
+                 AND op.organization_id = :organizationId
+                 AND op.status = 'ACTIVE' AND cm.status = 'ACTIVE'
+                 AND c.status = 'ACTIVE'
+                 AND (
+                   (r.code = 'COMMITTEE_COORDINATOR' AND cm.is_leader = TRUE)
+                   OR (r.code = 'COMMITTEE_SECRETARY' AND cm.function_title ILIKE '%secret%')
+                 )
+             )
+           )
          UNION
          SELECT 'COMMITTEE_COORDINATOR' AS "roleCode"
          FROM organization_participants op
@@ -136,6 +155,7 @@ export function requirePermission(permissionCode: string) {
                  AND ur.organization_id = :organizationId
                  AND ur.role_id = r.id AND ur.is_active = TRUE
                  AND m.status = 'ACTIVE'
+                 AND r.code NOT IN ('COMMITTEE_COORDINATOR', 'COMMITTEE_SECRETARY')
              )
              OR (
                r.code IN ('COMMITTEE_COORDINATOR', 'COMMITTEE_SECRETARY')
