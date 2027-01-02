@@ -3,7 +3,7 @@ import { z } from "zod";
 export const createCommitteeSchema = z.object({
   name: z.string().trim().min(3).max(140),
   description: z.string().trim().max(2000).optional().transform(value => value || null),
-  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","STUDIES_PROJECTS","ADOLESCENTS","OTHER"]).nullable().optional()
+  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","ADOLESCENTS","OTHER"]).nullable().optional()
 });
 export const updateCommitteeSchema = z.object({
   name: z.string().trim().min(3).max(140).optional(),
