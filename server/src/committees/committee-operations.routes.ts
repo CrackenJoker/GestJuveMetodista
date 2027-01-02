@@ -124,7 +124,7 @@ committeeOperationsRouter.post("/:id/operations", requirePermission("committees.
         eventDate: value.eventDate ?? null, location: value.location ?? null, status: value.status,
         metricKey: value.metricKey ?? null, metricValue: value.metricValue ?? null,
         channel: value.channel ?? null, externalUrl: value.externalUrl ?? null, userId: req.auth!.userId
-      }, type: QueryTypes.INSERT }
+      }, type: QueryTypes.SELECT }
     );
     return res.status(201).json({ success: true, data: rows[0] });
   } catch {
