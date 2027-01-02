@@ -7,7 +7,7 @@ import { sequelize } from "../config/database";
 
 export const financeRouter=Router();
 financeRouter.use(authenticate);
-const canRead=requireRole("DIRECTOR","TREASURER");
+const canRead=requireRole("ADMIN","DIRECTOR","TREASURER");
 const canManage=requireRole("TREASURER");
 const treasurerOnly=requireRole("TREASURER");
 const directorOnly=requireRole("DIRECTOR");
@@ -28,6 +28,16 @@ function csvCell(value:unknown){
  return '"'+safe.replace(/"/g,'""')+'"';
 }
 const dateRange=(req:any)=>({from:String(req.query.from||new Date().getFullYear()+"-01-01"),to:String(req.query.to||new Date().toISOString().slice(0,10))});
+
+financeRouter.get("/participants",canRead,async(req,res)=>{
+ try{
+  const rows=await select<Row>(`SELECT id,full_name AS "fullName"
+   FROM organization_participants
+   WHERE organization_id=:org
+   ORDER BY full_name ASC`,{org:req.auth!.organizationId});
+  return res.json({success:true,data:rows});
+ }catch{return res.status(500).json({success:false,error:{code:"FINANCE_PARTICIPANTS_FAILED",message:"Não foi possível carregar a lista de membros."}});}
+});
 
 financeRouter.get("/dashboard",canRead,async(req,res)=>{
  const org=req.auth!.organizationId;
