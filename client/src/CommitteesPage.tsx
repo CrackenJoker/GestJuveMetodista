@@ -163,6 +163,8 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
 
   const assignedIds = new Set(selected?.members.map(member => member.participant.id) ?? []);
   const availableParticipants = participants.filter(person => !assignedIds.has(person.id));
+  const activeCommitteeCount = items.filter(item => item.status === "ACTIVE").length;
+  const committeeMemberTotal = items.reduce((total, item) => total + (item.activeMemberCount ?? 0), 0);
 
   return (
     <div className="page-content committees-page">
@@ -170,6 +172,19 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
         <div><span className="eyebrow">ESTRUTURA ORGANIZACIONAL</span><h1>Comissões</h1><p>Organize as comissões, os seus responsáveis e os respectivos membros.</p></div>
         {canManageStructure && <button className="primary-button committees-add" type="button" onClick={openCreate}>+ Nova comissão</button>}
       </div>
+      <section className="committee-overview-banner" aria-label="Resumo das comissões">
+        <div className="committee-overview-copy">
+          <span>JIMU · ORGANIZAÇÃO E SERVIÇO</span>
+          <h2>Uma juventude. Muitas formas de servir.</h2>
+          <p>Acompanhe equipas, responsabilidades e resultados num só espaço.</p>
+        </div>
+        <div className="committee-overview-metrics">
+          <div><strong>{activeCommitteeCount}</strong><span>Comissões activas</span></div>
+          <div><strong>{committeeMemberTotal}</strong><span>Membros associados</span></div>
+          <div><strong>{committeeTypes.length}</strong><span>Perfis funcionais</span></div>
+        </div>
+        <div className="committee-overview-orbit" aria-hidden="true"><i/><i/><i/></div>
+      </section>
       {notice && <div className="success-message" role="status">{notice}</div>}
       {error && !modal && <div className="error-message" role="alert">{error}</div>}
       <div className="committee-filters">
