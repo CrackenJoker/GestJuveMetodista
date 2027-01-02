@@ -1656,3 +1656,19 @@ button, a, input, select, textarea { touch-action: manipulation; }
   .nav-item,.primary-button,.committee-card,.committee-dashboard-kpis article { transition:none !important; }
   .committee-card:hover,.committee-card.selected,.committee-dashboard-kpis article:hover { transform:none !important; }
 }
+
+.member-age-guidance {
+  display:block;
+  margin-top:7px;
+  color:#7a897e;
+  font-size:10px;
+  line-height:1.5;
+}
+.secretary-form label small {
+  display:block;
+  margin-top:6px;
+  color:#7a897e;
+  font-size:10px;
+  line-height:1.5;
+}
+.theme-dark .secretary-form label small { color:#9eb4a4; }
