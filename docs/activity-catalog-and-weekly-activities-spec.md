@@ -27,7 +27,6 @@ Códigos iniciais sugeridos:
 - CULTURE
 - SOCIAL_COMMUNITY
 - RECREATION_SPORTS
-- STUDIES_PROJECTS
 - ADOLESCENTS
 - OTHER
 
@@ -90,14 +89,7 @@ A classificação deve ser seleccionada ao criar/editar uma comissão. OTHER per
 - Encontro de convívio
 - Competição desportiva
 
-### Estudos e Projectos
-- Debate temático
-- Pesquisa/estudo
-- Publicação de artigo
-- Formação de quadros
-- Projecto de sustentabilidade
-- Projecto de geração de recursos
-- Programa formativo para adolescentes (quando coordenado em colaboração)
+> Nota local: a estrutura da Juventude da Igreja Metodista Unida nesta implementação não possui uma Comissão de Estudos e Projectos. A gestão de projectos é feita no módulo próprio da plataforma. Actividades de formação, debate ou pesquisa podem ser configuradas no catálogo da comissão competente ou em OTHER, sem criar uma comissão fictícia.
 
 ### Coordenação dos Adolescentes
 - Aula/estudo temático
