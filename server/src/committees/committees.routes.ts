@@ -321,6 +321,19 @@ committeesRouter.patch("/:id/members/:assignmentId", requirePermission("committe
   try {
     const assignment = await CommitteeMember.findOne({ where: { id: req.params.assignmentId, committeeId: req.params.id, organizationId: req.auth!.organizationId } });
     if (!assignment) return res.status(404).json({ success: false, error: { code: "COMMITTEE_MEMBER_NOT_FOUND", message: "Associação não encontrada." } });
+    const isTakingYouthRole = parsed.data.isLeader === true
+      || parsed.data.status === "ACTIVE"
+      || Boolean(parsed.data.functionTitle && /secret[aá]ri[oa]/i.test(parsed.data.functionTitle));
+    if (isTakingYouthRole) {
+      const participant = await OrganizationParticipant.findOne({
+        where: { id: assignment.participantId, organizationId: req.auth!.organizationId },
+        attributes: ["birthDate"]
+      });
+      if (!participant?.birthDate || !isEligibleYouthBirthDate(String(participant.birthDate))) {
+        return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
+      }
+    }
+
     await sequelize.transaction(async transaction => {
       if (parsed.data.isLeader) await CommitteeMember.update({ isLeader: false }, { where: { committeeId: req.params.id, id: { [Op.ne]: assignment.id }, isLeader: true, status: "ACTIVE" }, transaction });
       await assignment.update({ ...parsed.data, ...(parsed.data.status === "INACTIVE" ? { isLeader: false, leftAt: new Date() } : {}) }, { transaction });
