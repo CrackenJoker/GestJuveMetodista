@@ -71,9 +71,13 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
+    if (!canManageStructure) {
+      setParticipants([]);
+      return;
+    }
     void api<{items: Participant[]}>(`${apiUrl}/members?status=ACTIVE&pageSize=100`, accessToken)
       .then(result => setParticipants(result.items)).catch(() => setParticipants([]));
-  }, [apiUrl, accessToken]);
+  }, [apiUrl, accessToken, canManageStructure]);
 
   function openCreate() { setSelected(null); setName(""); setDescription(""); setCommitteeTypeCode(""); setError(""); setNotice(""); setModal("create"); }
   function openEdit() { if (!selected) return; setName(selected.name); setDescription(selected.description ?? ""); setCommitteeTypeCode(selected.committeeTypeCode ?? ""); setError(""); setModal("edit"); }
@@ -185,7 +189,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
         {selected.members.length === 0 ? <div className="committee-empty-small">Ainda não existem membros associados a esta comissão.</div> :
           <div className="committee-member-list">{selected.members.map(assignment => <div className="committee-member-row" key={assignment.id}>
             <span className="member-avatar">{assignment.participant.fullName.slice(0,1).toUpperCase()}</span><div className="committee-person"><strong>{assignment.participant.fullName}</strong><small>{assignment.participant.email ?? "Sem email"}</small></div>
-            <span className="committee-function">{assignment.isLeader ? "Responsável" : assignment.functionTitle || "Membro"}</span><button type="button" onClick={() => void toggleAssignment(assignment)}>Remover</button>
+            <span className="committee-function">{assignment.isLeader ? "Responsável" : assignment.functionTitle || "Membro"}</span>{canManageStructure && <button type="button" onClick={() => void toggleAssignment(assignment)}>Remover</button>}
           </div>)}</div>
         }
       </section>}
