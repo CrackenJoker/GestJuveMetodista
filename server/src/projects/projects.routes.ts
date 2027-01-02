@@ -63,6 +63,7 @@ projectsRouter.post("/", requirePermission("projects.manage"), requireRole("DIRE
       where: { id: parsed.data.coordinatorParticipantId, organizationId: req.auth!.organizationId, status: "ACTIVE" }
     });
     if (!coordinator) return res.status(404).json({ success: false, error: { code: "COORDINATOR_NOT_FOUND", message: "Coordenador activo não encontrado nesta organização." } });
+    if (!coordinator.birthDate || !isEligibleYouthBirthDate(String(coordinator.birthDate))) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     const duplicate = await Project.findOne({ where: { organizationId: req.auth!.organizationId, name: { [Op.iLike]: parsed.data.name } } });
     if (duplicate) return res.status(409).json({ success: false, error: { code: "PROJECT_EXISTS", message: "Já existe um projecto com este nome." } });
     const project = await sequelize.transaction(async transaction => {
