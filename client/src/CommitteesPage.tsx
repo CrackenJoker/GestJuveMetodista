@@ -10,6 +10,7 @@ const committeeTypes = [
 type Participant = { id: string; fullName: string; email: string | null; status: string };
 type Assignment = { id: string; functionTitle: string | null; isLeader: boolean; status: string; joinedAt: string; participant: Participant };
 type CommitteeDetail = Committee & { members: Assignment[] };
+type CommitteeDashboard = { totalUpdates: number; approvedUpdates: number; pendingUpdates: number; returnedUpdates: number; lateUpdates: number; totalActivities: number; completedActivities: number; plannedActivities: number; lastApprovedPeriod: string | null; executionRate: number };
 type Props = { accessToken: string; apiUrl: string; roles: string[] };
 type Envelope<T> = { success: boolean; data?: T; error?: { message?: string } };
 type CommitteeProfile = { focus: string; purpose: string; priorities: string[]; routine: string[]; evidence: string[]; indicators: string[] };
@@ -37,6 +38,7 @@ async function api<T>(url: string, token: string, init?: RequestInit): Promise<T
 export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   const [items, setItems] = useState<Committee[]>([]);
   const [selected, setSelected] = useState<CommitteeDetail | null>(null);
+  const [dashboardStats, setDashboardStats] = useState<CommitteeDashboard | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("ALL");
@@ -65,8 +67,13 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   }, [apiUrl, accessToken, query, status]);
 
   const loadDetail = useCallback(async (id: string) => {
-    try { setSelected(await api<CommitteeDetail>(`${apiUrl}/committees/${id}`, accessToken)); }
-    catch (err) { setError(err instanceof Error ? err.message : "Falha ao carregar comissão."); }
+    setDashboardStats(null);
+    try {
+      const detail = await api<CommitteeDetail>(`${apiUrl}/committees/${id}`, accessToken);
+      setSelected(detail);
+      try { setDashboardStats(await api<CommitteeDashboard>(`${apiUrl}/committees/${id}/dashboard`, accessToken)); }
+      catch { setDashboardStats(null); }
+    } catch (err) { setError(err instanceof Error ? err.message : "Falha ao carregar comissão."); }
   }, [apiUrl, accessToken]);
 
   useEffect(() => { void load(); }, [load]);
@@ -170,6 +177,12 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
       {selected && <section className="committee-detail">
         <div className="committee-detail-heading"><div><span className="eyebrow">DETALHES DA COMISSÃO</span><h2>{selected.name}</h2><p>{selected.description || "Sem descrição."}</p></div><div className="committee-detail-actions">{canManageStructure && <><button type="button" onClick={openEdit}>Editar</button><button type="button" onClick={() => void toggleCommittee()}>{selected.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button><button className="primary-button" type="button" onClick={openAssign} disabled={selected.status !== "ACTIVE"}>+ Associar membro</button></>}{canChangeResponsible && <button type="button" onClick={openResponsible}>Alterar responsável</button>}</div></div>
 
+        <section className="committee-dashboard-kpis" aria-label="Indicadores da comissão">
+          <article><span>Actualizações aprovadas</span><strong>{dashboardStats?.approvedUpdates ?? 0}</strong><small>{dashboardStats?.pendingUpdates ?? 0} pendentes de aprovação</small></article>
+          <article><span>Actividades realizadas</span><strong>{dashboardStats?.completedActivities ?? 0}</strong><small>{dashboardStats?.plannedActivities ?? 0} planeadas nos relatórios aprovados</small></article>
+          <article><span>Taxa de execução</span><strong>{dashboardStats?.executionRate ?? 0}%</strong><div className="committee-execution-track"><i style={{ width: `${dashboardStats?.executionRate ?? 0}%` }} /></div></article>
+          <article><span>Registos em atraso</span><strong>{dashboardStats?.lateUpdates ?? 0}</strong><small>{dashboardStats?.returnedUpdates ?? 0} devolvidos para correcção</small></article>
+        </section>
         <section className="dashboard-panel committee-mission-panel">
           {(() => {
             const profile = committeeProfiles[selected.committeeTypeCode ?? ""] ?? defaultCommitteeProfile;
