@@ -35,6 +35,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Use supported npm CLI
+        run: npm install --global npm@11.21.3
+      - run: npm --version
       - run: npm install --loglevel verbose
       - name: Report production dependency advisories
         run: |
