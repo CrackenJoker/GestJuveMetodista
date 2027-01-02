@@ -5,6 +5,7 @@ import { env } from "./config/env";
 import { authRouter } from "./auth/auth.routes";
 import { membersRouter } from "./members/members.routes";
 import { committeesRouter } from "./committees/committees.routes";
+import { committeeOperationsRouter } from "./committees/committee-operations.routes";
 import { executiveRouter } from "./executive/executive.routes";
 import { projectsRouter } from "./projects/projects.routes";
 import { weeklyUpdatesRouter } from "./weekly-updates/weekly-updates.routes";
@@ -24,6 +25,7 @@ app.get("/api/v1/health", (_req, res) => res.status(200).json({ success: true, d
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/members", membersRouter);
 app.use("/api/v1/committees", committeesRouter);
+app.use("/api/v1/committees", committeeOperationsRouter);
 app.use("/api/v1/executive", executiveRouter);
 app.use("/api/v1/projects", projectsRouter);
 app.use("/api/v1/weekly-updates", weeklyUpdatesRouter);
