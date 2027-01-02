@@ -279,6 +279,7 @@ committeesRouter.post("/:id/members", requirePermission("committees.manage"), re
     if (!committee) return res.status(404).json({ success: false, error: { code: "COMMITTEE_NOT_FOUND", message: "Comissão activa não encontrada." } });
     const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
     if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
+    if (!participant.birthDate || !isEligibleYouthBirthDate(String(participant.birthDate))) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     const existing = await CommitteeMember.findOne({ where: { committeeId: committee.id, participantId: participant.id } });
     if (existing?.status === "ACTIVE") return res.status(409).json({ success: false, error: { code: "COMMITTEE_MEMBER_EXISTS", message: "Esta pessoa já está activa nesta comissão." } });
     const assignment = await sequelize.transaction(async transaction => {
