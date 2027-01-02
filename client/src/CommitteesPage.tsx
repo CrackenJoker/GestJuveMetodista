@@ -107,11 +107,19 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
 
   const loadDetail = useCallback(async (id: string) => {
     setDashboardStats(null);
+    setOperations(null);
     try {
       const detail = await api<CommitteeDetail>(`${apiUrl}/committees/${id}`, accessToken);
       setSelected(detail);
-      try { setDashboardStats(await api<CommitteeDashboard>(`${apiUrl}/committees/${id}/dashboard`, accessToken)); }
-      catch { setDashboardStats(null); }
+      const [dashboard, operational] = await Promise.allSettled([
+        api<CommitteeDashboard>(`${apiUrl}/committees/${id}/dashboard`, accessToken),
+        api<OperationalData>(`${apiUrl}/committees/${id}/operations`, accessToken)
+      ]);
+      setDashboardStats(dashboard.status === "fulfilled" ? dashboard.value : null);
+      setOperations(operational.status === "fulfilled" ? operational.value : null);
+      if (operational.status === "rejected") {
+        setError(operational.reason instanceof Error ? operational.reason.message : "Falha ao carregar os registos operacionais.");
+      }
     } catch (err) { setError(err instanceof Error ? err.message : "Falha ao carregar comissão."); }
   }, [apiUrl, accessToken]);
 
