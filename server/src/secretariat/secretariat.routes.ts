@@ -81,7 +81,10 @@ secretariatRouter.get("/members", canRead, async (req,res) => {
 
 secretariatRouter.post("/members", canWrite, async (req,res) => {
   const parsed=memberSchema.safeParse(req.body);
-  if(!parsed.success) return res.status(400).json({success:false,error:{code:"VALIDATION_ERROR",message:"Verifique os dados do membro.",details:parsed.error.flatten()}});
+  if(!parsed.success) {
+    const birthDateError=parsed.error.issues.find(issue=>issue.path[0]==="birthDate");
+    return res.status(400).json({success:false,error:{code:"VALIDATION_ERROR",message:birthDateError?.message??"Verifique os dados do membro.",details:parsed.error.flatten()}});
+  }
   try {
     const data=parsed.data;
     if(!isEligibleYouthBirthDate(data.birthDate)) return res.status(422).json({success:false,error:{code:"YOUTH_AGE_OUT_OF_RANGE",message:youthAgeValidationMessage}});
