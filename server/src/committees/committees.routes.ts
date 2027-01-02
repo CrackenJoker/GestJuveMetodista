@@ -127,7 +127,7 @@ committeesRouter.get("/", requirePermission("committees.read"), async (req, res)
   }
 });
 
-committeesRouter.post("/", requirePermission("committees.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
+committeesRouter.post("/", requirePermission("committees.manage"), requireRole("DIRECTOR"), async (req, res) => {
   const parsed = createCommitteeSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados da comissão inválidos.", details: parsed.error.flatten() } });
   try {

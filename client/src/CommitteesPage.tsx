@@ -63,6 +63,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   const [participantId, setParticipantId] = useState("");
   const [functionTitle, setFunctionTitle] = useState("");
   const [isLeader, setIsLeader] = useState(false);
+  const canCreateCommittee = roles.some(role => ["ADMIN", "DIRECTOR"].includes(role));
   const canChangeResponsible = roles.some(role => ["DIRECTOR", "VICE_DIRECTOR"].includes(role));
   const canManageStructure = canChangeResponsible;
 
@@ -171,7 +172,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
     <div className="page-content committees-page">
       <div className="page-heading">
         <div><span className="eyebrow">ESTRUTURA ORGANIZACIONAL</span><h1>Comissões</h1><p>Organize as comissões, os seus responsáveis e os respectivos membros.</p></div>
-        {canManageStructure && <button className="primary-button committees-add" type="button" onClick={openCreate}>+ Nova comissão</button>}
+        {canCreateCommittee && <button className="primary-button committees-add" type="button" onClick={openCreate}>+ Nova comissão</button>}
       </div>
       <section className="committee-overview-banner" aria-label="Resumo das comissões">
         <div className="committee-overview-copy">
@@ -193,7 +194,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
         <select aria-label="Estado da comissão" value={status} onChange={e => setStatus(e.target.value)}><option value="ALL">Todos os estados</option><option value="ACTIVE">Activas</option><option value="INACTIVE">Inactivas</option></select>
       </div>
       {loading ? <div className="committee-empty">A carregar comissões...</div> :
-        items.length === 0 ? <div className="committee-empty"><strong>Nenhuma comissão registada</strong><p>Comece por criar a primeira comissão da organização.</p>{canManageStructure && <button className="primary-button committees-add" onClick={openCreate}>Criar comissão</button>}</div> :
+        items.length === 0 ? <div className="committee-empty"><strong>Nenhuma comissão registada</strong><p>Comece por criar a primeira comissão da organização.</p>{canCreateCommittee && <button className="primary-button committees-add" onClick={openCreate}>Criar comissão</button>}</div> :
         <div className="committee-grid">{items.map(item => <button type="button" className={`committee-card ${selected?.id === item.id ? "selected" : ""}`} key={item.id} onClick={() => { setError(""); setNotice(""); void loadDetail(item.id); }}>
           <div className="committee-card-top"><span className="committee-symbol">{committeeSymbols[item.committeeTypeCode ?? "OTHER"] ?? "✳"}</span><span className={`member-status ${item.status.toLowerCase()}`}>{item.status === "ACTIVE" ? "Activa" : "Inactiva"}</span></div>
           <span className="committee-card-type">{committeeTypeLabels[item.committeeTypeCode ?? "OTHER"] ?? "Outra comissão"}</span><h2>{item.name}</h2><p>{item.description || "Sem descrição."}</p><div className="committee-card-bottom"><span>{item.activeMemberCount ?? 0} membros activos</span><span>Ver detalhes →</span></div>
