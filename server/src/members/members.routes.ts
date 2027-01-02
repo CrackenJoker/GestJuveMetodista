@@ -150,7 +150,6 @@ membersRouter.patch("/:id", requirePermission("members.manage"), requireRole("DI
   try {
     const member = await OrganizationParticipant.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId } });
     if (!member) return res.status(404).json({ success: false, error: { code: "MEMBER_NOT_FOUND", message: "Membro não encontrado." } });
-    if (parsed.data.birthDate && parsed.data.birthDate !== String(member.birthDate ?? "").slice(0, 10) && !isEligibleYouthBirthDate(parsed.data.birthDate)) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     if (parsed.data.email) {
       const existing = await OrganizationParticipant.findOne({
         where: { organizationId: req.auth!.organizationId, id: { [Op.ne]: member.id }, email: { [Op.iLike]: parsed.data.email } }
