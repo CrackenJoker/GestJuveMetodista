@@ -1,3 +1,4 @@
+import { isYouthAgeEligible } from "./shared/youth-age";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type Committee = { id: string; name: string; description: string | null; committeeTypeCode: string | null; status: "ACTIVE" | "INACTIVE"; activeMemberCount?: number };
@@ -7,7 +8,7 @@ const committeeTypes = [
   ["SOCIAL_COMMUNITY", "Assuntos Sociais e Comunitários"], ["RECREATION_SPORTS", "Recreio e Desporto"],
   ["ADOLESCENTS", "Coordenação dos Adolescentes"], ["OTHER", "Outra comissão"]
 ] as const;
-type Participant = { id: string; fullName: string; email: string | null; status: string };
+type Participant = { id: string; fullName: string; email: string | null; status: string; birthDate: string | null };
 type Assignment = { id: string; functionTitle: string | null; isLeader: boolean; status: string; joinedAt: string; participant: Participant };
 type CommitteeDetail = Committee & { members: Assignment[] };
 type CommitteeDashboard = { totalUpdates: number; approvedUpdates: number; pendingUpdates: number; returnedUpdates: number; lateUpdates: number; totalActivities: number; completedActivities: number; plannedActivities: number; lastApprovedPeriod: string | null; executionRate: number };
@@ -162,7 +163,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   }
 
   const assignedIds = new Set(selected?.members.map(member => member.participant.id) ?? []);
-  const availableParticipants = participants.filter(person => !assignedIds.has(person.id));
+  const availableParticipants = participants.filter(person => !assignedIds.has(person.id) && isYouthAgeEligible(person.birthDate));
   const activeCommitteeCount = items.filter(item => item.status === "ACTIVE").length;
   const committeeMemberTotal = items.reduce((total, item) => total + (item.activeMemberCount ?? 0), 0);
 
