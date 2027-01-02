@@ -2,7 +2,7 @@
   "name": "@gestjuvemetodista/server",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": "^20.0.0 || ^22.0.0 || >=24.0.0" },
+  "engines": { "node": "^20.17.0 || ^22.9.0 || >=24.0.0" },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
