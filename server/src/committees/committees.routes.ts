@@ -158,6 +158,53 @@ committeesRouter.get("/:id", requirePermission("committees.read"), async (req, r
   }
 });
 
+committeesRouter.get("/:id/dashboard", requirePermission("committees.read"), async (req, res) => {
+  try {
+    if (!await canReadCommittee(req, req.params.id)) {
+      return res.status(403).json({ success: false, error: { code: "COMMITTEE_ACCESS_DENIED", message: "Não tem acesso a esta comissão." } });
+    }
+    const committee = await Committee.findOne({
+      where: { id: req.params.id, organizationId: req.auth!.organizationId },
+      attributes: ["id"]
+    });
+    if (!committee) return res.status(404).json({ success: false, error: { code: "COMMITTEE_NOT_FOUND", message: "Comissão não encontrada." } });
+    const rows = await sequelize.query<{
+      totalUpdates: number; approvedUpdates: number; pendingUpdates: number;
+      returnedUpdates: number; lateUpdates: number; totalActivities: number;
+      completedActivities: number; plannedActivities: number; lastApprovedPeriod: string | null;
+    }>(
+      `SELECT
+        COUNT(DISTINCT wu.id)::int AS "totalUpdates",
+        COUNT(DISTINCT wu.id) FILTER (WHERE wu.status = 'APPROVED')::int AS "approvedUpdates",
+        COUNT(DISTINCT wu.id) FILTER (WHERE wu.status = 'SUBMITTED')::int AS "pendingUpdates",
+        COUNT(DISTINCT wu.id) FILTER (WHERE wu.status = 'RETURNED')::int AS "returnedUpdates",
+        COUNT(DISTINCT wu.id) FILTER (WHERE wu.is_late = TRUE)::int AS "lateUpdates",
+        COUNT(wa.id) FILTER (WHERE wu.status = 'APPROVED')::int AS "totalActivities",
+        COUNT(wa.id) FILTER (WHERE wu.status = 'APPROVED' AND wa.status = 'COMPLETED')::int AS "completedActivities",
+        COUNT(wa.id) FILTER (WHERE wu.status = 'APPROVED' AND wa.status = 'PLANNED')::int AS "plannedActivities",
+        MAX(wu.period_end) FILTER (WHERE wu.status = 'APPROVED') AS "lastApprovedPeriod"
+       FROM weekly_updates wu
+       LEFT JOIN weekly_activities wa ON wa.weekly_update_id = wu.id
+         AND wa.organization_id = wu.organization_id
+       WHERE wu.organization_id = :organizationId
+         AND wu.source_type = 'COMMITTEE' AND wu.source_id = :committeeId`,
+      { replacements: { organizationId: req.auth!.organizationId, committeeId: req.params.id }, type: QueryTypes.SELECT }
+    );
+    const metrics = rows[0];
+    const totalActivities = Number(metrics?.totalActivities ?? 0);
+    const completedActivities = Number(metrics?.completedActivities ?? 0);
+    return res.json({
+      success: true,
+      data: {
+        ...metrics,
+        executionRate: totalActivities > 0 ? Math.round(completedActivities / totalActivities * 100) : 0
+      }
+    });
+  } catch {
+    return res.status(500).json({ success: false, error: { code: "COMMITTEE_DASHBOARD_FAILED", message: "Não foi possível carregar os indicadores da comissão." } });
+  }
+});
+
 committeesRouter.patch("/:id", requirePermission("committees.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = updateCommitteeSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados inválidos.", details: parsed.error.flatten() } });
