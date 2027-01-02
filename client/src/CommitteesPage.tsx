@@ -91,7 +91,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
         await api<Committee>(`${apiUrl}/committees`, accessToken, { method: "POST", body: JSON.stringify({ name, description, committeeTypeCode: committeeTypeCode || "OTHER" }) });
         setNotice("Comissão criada com sucesso.");
       } else if (selected) {
-        await api<Committee>(`${apiUrl}/committees/${selected.id}`, accessToken, { method: "PATCH", body: JSON.stringify({ name, description, committeeTypeCode: committeeTypeCode || null }) });
+        await api<Committee>(`${apiUrl}/committees/${selected.id}`, accessToken, { method: "PATCH", body: JSON.stringify({ name, description, committeeTypeCode: committeeTypeCode || "OTHER" }) });
         setNotice("Comissão actualizada.");
       }
       setModal(null); await load();
