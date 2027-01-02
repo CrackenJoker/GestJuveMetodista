@@ -114,7 +114,9 @@ authRouter.get("/me", authenticate, async (req, res) => {
       organizationId: req.auth!.organizationId,
       membershipId: req.auth!.membershipId
     });
-    return res.status(200).json({ success: true, data });
+    // O middleware também deriva os perfis de comissão das associações activas,
+    // incluindo contas criadas antes da atribuição da função.
+    return res.status(200).json({ success: true, data: { ...data, roles: req.auth!.roles } });
   } catch (error) {
     const e = error as Error & { statusCode?: number; code?: string };
     return res.status(e.statusCode ?? 500).json({ success: false, error: { code: e.code ?? "INTERNAL_ERROR", message: e.statusCode ? e.message : "Não foi possível carregar a sessão." } });
