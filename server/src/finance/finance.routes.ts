@@ -7,7 +7,7 @@ import { sequelize } from "../config/database";
 
 export const financeRouter=Router();
 financeRouter.use(authenticate);
-const canRead=requireRole("DIRECTOR","TREASURER");
+const canRead=requireRole("ADMIN","DIRECTOR","TREASURER");
 const canManage=requireRole("TREASURER");
 const treasurerOnly=requireRole("TREASURER");
 const directorOnly=requireRole("DIRECTOR");
