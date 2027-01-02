@@ -17,9 +17,12 @@ export function ageOnDate(birthDate: string, referenceDate = luandaToday()): num
   return age;
 }
 
-export function isEligibleYouthBirthDate(birthDate: string): boolean {
-  const age = ageOnDate(birthDate);
+export function isYouthAge(age: number): boolean {
   return age >= YOUTH_MIN_AGE && age <= YOUTH_MAX_AGE;
+}
+
+export function isEligibleYouthBirthDate(birthDate: string): boolean {
+  return isYouthAge(ageOnDate(birthDate));
 }
 
 export const youthAgeValidationMessage =
