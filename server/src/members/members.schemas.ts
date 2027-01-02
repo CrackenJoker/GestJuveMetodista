@@ -16,7 +16,7 @@ export const createParticipantSchema = z.object({
 
 export const updateParticipantSchema = z.object({
   fullName: z.string().trim().min(3).max(160).optional(),
-  birthDate: z.string().date().refine(isEligibleYouthBirthDate, { message: youthAgeValidationMessage }).optional(),
+  birthDate: z.string().date().optional(),
   email: optionalEmail,
   phone: optionalPhone,
   status: z.enum(["ACTIVE", "INACTIVE"]).optional()
