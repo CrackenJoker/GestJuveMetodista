@@ -1310,3 +1310,26 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .theme-dark .committee-dashboard-kpis article small { color: #aebdcb; }
 .theme-dark .committee-dashboard-kpis article strong { color: #dce7f0; }
 .theme-dark .committee-execution-track { background: #2a3d50; }
+
+.committee-dashboard-kpis article {
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.committee-dashboard-kpis article:hover {
+  transform: translateY(-2px);
+  border-color: #cbdbe6;
+  box-shadow: 0 10px 24px rgba(35, 70, 98, .08);
+}
+.committee-execution-track i { transition: width .35s ease; }
+.treasury-tabs button { transition: background-color .16s ease, color .16s ease; }
+.treasury-tabs button:hover:not(.active) { background: #f1f5f8; color: #365f82; }
+.theme-dark .committee-dashboard-kpis article:hover {
+  border-color: #49647c;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .18);
+}
+.theme-dark .treasury-tabs button:hover:not(.active) { background: #22364a; color: #e0ebf4; }
+@media (prefers-reduced-motion: reduce) {
+  .committee-dashboard-kpis article,
+  .committee-execution-track i,
+  .treasury-tabs button { transition: none; }
+  .committee-dashboard-kpis article:hover { transform: none; }
+}
