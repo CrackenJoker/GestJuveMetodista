@@ -195,7 +195,7 @@ weeklyUpdatesRouter.post("/:id/review", requirePermission("weekly_updates.review
 
 
 const catalogSchema = z.object({
-  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","STUDIES_PROJECTS","ADOLESCENTS","OTHER"]),
+  committeeTypeCode: z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","ADOLESCENTS","OTHER"]),
   code: z.string().trim().min(2).max(80).regex(/^[A-Z0-9_]+$/),
   name: z.string().trim().min(2).max(140),
   description: z.string().max(2000).nullable().optional(),
@@ -212,7 +212,7 @@ function directorOnly(req: import("express").Request, res: import("express").Res
 // Catálogo de sugestões filtrado pelo tipo estatutário da comissão.
 weeklyUpdatesRouter.get("/catalog", requirePermission("weekly_updates.create"), async (req, res) => {
   const committeeTypeCode = typeof req.query.committeeTypeCode === "string" ? req.query.committeeTypeCode : undefined;
-  const typeSchema = z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","STUDIES_PROJECTS","ADOLESCENTS","OTHER"]);
+  const typeSchema = z.enum(["EVANGELISM","COMMUNICATION_INFORMATION","FRATERNITY_ECUMENISM","CULTURE","SOCIAL_COMMUNITY","RECREATION_SPORTS","ADOLESCENTS","OTHER"]);
   if (committeeTypeCode && !typeSchema.safeParse(committeeTypeCode).success)
     return res.status(400).json({ success: false, error: { code: "INVALID_COMMITTEE_TYPE", message: "Tipo de comissão inválido." } });
   try {

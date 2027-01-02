@@ -1,12 +1,13 @@
+import { isYouthAgeEligible, youthAgeLabel } from "./shared/youth-age";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type Member = {
   id: string; fullName: string; email: string | null; phone: string | null;
-  status: "ACTIVE" | "INACTIVE"; membershipId: string | null; joinedAt: string; createdAt: string;
+  status: "ACTIVE" | "INACTIVE"; membershipId: string | null; joinedAt: string; createdAt: string; birthDate: string | null;
 };
 type PageResult = { items: Member[]; pagination: { page: number; pageSize: number; totalItems: number; totalPages: number } };
 type Props = { accessToken: string; apiUrl: string; canManageMembers: boolean; canManageAccounts: boolean };
-type Draft = { fullName: string; email: string; phone: string };
+type Draft = { fullName: string; email: string; phone: string; birthDate: string };
 
 async function api<T>(url: string, token: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
@@ -18,8 +19,7 @@ async function api<T>(url: string, token: string, init?: RequestInit): Promise<T
   return body.data;
 }
 
-const emptyDraft: Draft = { fullName: "", email: "", phone: "" };
-
+const emptyDraft: Draft = { fullName: "", email: "", phone: "", birthDate: "" };
 export default function MembersPage({ accessToken, apiUrl, canManageMembers, canManageAccounts }: Props) {
   const [members, setMembers] = useState<Member[]>([]);
   const [query, setQuery] = useState("");
@@ -62,7 +62,7 @@ export default function MembersPage({ accessToken, apiUrl, canManageMembers, can
   }
   function openEdit(member: Member) {
     setEditing(member);
-    setDraft({ fullName: member.fullName, email: member.email ?? "", phone: member.phone ?? "" });
+    setDraft({ fullName: member.fullName, email: member.email ?? "", phone: member.phone ?? "", birthDate: member.birthDate?.slice(0, 10) ?? "" });
     setError(""); setNotice(""); setModalOpen(true);
   }
 
@@ -70,7 +70,7 @@ export default function MembersPage({ accessToken, apiUrl, canManageMembers, can
     event.preventDefault();
     setSaving(true); setError(""); setNotice("");
     try {
-      const payload = { fullName: draft.fullName.trim(), email: draft.email.trim(), phone: draft.phone.trim() };
+      const payload = { fullName: draft.fullName.trim(), email: draft.email.trim(), phone: draft.phone.trim(), birthDate: draft.birthDate };
       if (editing) {
         await api<Member>(`${apiUrl}/members/${editing.id}`, accessToken, { method: "PATCH", body: JSON.stringify(payload) });
         setNotice("Dados do membro actualizados com sucesso.");
@@ -147,11 +147,11 @@ export default function MembersPage({ accessToken, apiUrl, canManageMembers, can
               {loading ? <tr><td colSpan={canManageMembers ? 5 : 4} className="table-empty">A carregar membros...</td></tr> :
                 members.length === 0 ? <tr><td colSpan={canManageMembers ? 5 : 4} className="table-empty">Ainda não existem membros para os filtros seleccionados.</td></tr> :
                 members.map(member => <tr key={member.id}>
-                  <td><strong className="member-name">{member.fullName}</strong><small className="member-subtitle">{member.email ?? "Sem email registado"}</small></td>
+                  <td><strong className="member-name">{member.fullName}</strong><small className="member-subtitle">{youthAgeLabel(member.birthDate)} · {member.email ?? "Sem email registado"}</small></td>
                   <td>{member.phone ?? "—"}</td>
                   <td>{new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(member.joinedAt))}</td>
                   <td><span className={`member-status ${member.status.toLowerCase()}`}>{member.status === "ACTIVE" ? "Activo" : "Inactivo"}</span></td>
-                  {canManageMembers && <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>}
+                  {canManageMembers && <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && isYouthAgeEligible(member.birthDate) && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && !member.birthDate && <button type="button" onClick={() => openEdit(member)}>Completar nascimento</button>}{canManageAccounts && member.birthDate && !isYouthAgeEligible(member.birthDate) && <small className="member-age-guidance">Fora da faixa 12–25</small>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>}
                 </tr>)}
             </tbody>
           </table>
@@ -178,10 +178,11 @@ export default function MembersPage({ accessToken, apiUrl, canManageMembers, can
           <p className="modal-description">Preencha os dados de identificação. O email e o telefone são opcionais.</p>
           <form onSubmit={saveMember}>
             <label htmlFor="member-name">Nome completo *</label><input id="member-name" autoFocus minLength={3} maxLength={160} required value={draft.fullName} onChange={e => setDraft(value => ({ ...value, fullName: e.target.value }))} placeholder="Nome e apelido" />
+            <label htmlFor="member-birth-date">Data de nascimento * (12–25 anos)</label><input id="member-birth-date" type="date" required value={draft.birthDate} onChange={e => setDraft(value => ({ ...value, birthDate: e.target.value }))} /><small className="member-age-guidance">A Juventude da Igreja Metodista Unida abrange jovens dos 12 aos 25 anos, inclusive.</small>
             <label htmlFor="member-email">Email</label><input id="member-email" type="email" maxLength={254} value={draft.email} onChange={e => setDraft(value => ({ ...value, email: e.target.value }))} placeholder="nome@exemplo.com" />
             <label htmlFor="member-phone">Telefone</label><input id="member-phone" maxLength={40} value={draft.phone} onChange={e => setDraft(value => ({ ...value, phone: e.target.value }))} placeholder="+244 ..." />
             {error && <div className="error-message" role="alert">{error}</div>}
-            <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setModalOpen(false)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving}>{saving ? "A guardar..." : editing ? "Guardar alterações" : "Registar membro"}</button></div>
+            <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setModalOpen(false)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving || !draft.birthDate}>{saving ? "A guardar..." : editing ? "Guardar alterações" : "Registar membro"}</button></div>
           </form>
         </section>
       </div>}

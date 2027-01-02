@@ -1,3 +1,4 @@
+import { isYouthAgeEligible } from "./shared/youth-age";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 
 type Committee = { id: string; name: string; description: string | null; committeeTypeCode: string | null; status: "ACTIVE" | "INACTIVE"; activeMemberCount?: number };
@@ -5,9 +6,9 @@ const committeeTypes = [
   ["EVANGELISM", "Evangelização"], ["COMMUNICATION_INFORMATION", "Comunicação e Informação"],
   ["FRATERNITY_ECUMENISM", "Fraternidade e Ecumenismo"], ["CULTURE", "Cultura"],
   ["SOCIAL_COMMUNITY", "Assuntos Sociais e Comunitários"], ["RECREATION_SPORTS", "Recreio e Desporto"],
-  ["STUDIES_PROJECTS", "Estudos e Projectos"], ["ADOLESCENTS", "Coordenação dos Adolescentes"], ["OTHER", "Outra comissão"]
+  ["ADOLESCENTS", "Coordenação dos Adolescentes"], ["OTHER", "Outra comissão"]
 ] as const;
-type Participant = { id: string; fullName: string; email: string | null; status: string };
+type Participant = { id: string; fullName: string; email: string | null; status: string; birthDate: string | null };
 type Assignment = { id: string; functionTitle: string | null; isLeader: boolean; status: string; joinedAt: string; participant: Participant };
 type CommitteeDetail = Committee & { members: Assignment[] };
 type CommitteeDashboard = { totalUpdates: number; approvedUpdates: number; pendingUpdates: number; returnedUpdates: number; lateUpdates: number; totalActivities: number; completedActivities: number; plannedActivities: number; lastApprovedPeriod: string | null; executionRate: number };
@@ -21,9 +22,18 @@ const committeeProfiles: Record<string, CommitteeProfile> = {
  CULTURE:{focus:"Cultura, expressão e identidade",purpose:"Valorizar talentos, expressão artística e identidade cultural da juventude.",priorities:["Agenda cultural e ensaios","Programas artísticos e participação em eventos","Preservação do património e identidade"],routine:["Planear repertório, elenco e recursos","Organizar ensaios e validar condições técnicas","Avaliar participação e apresentações"],evidence:["Programa e repertório","Escalas e presenças","Registo de apresentações autorizadas"],indicators:["Ensaios realizados","Apresentações e participantes","Actividades culturais concretizadas"]},
  SOCIAL_COMMUNITY:{focus:"Acção social e serviço comunitário",purpose:"Identificar necessidades comunitárias e organizar respostas solidárias responsáveis.",priorities:["Levantamento agregado de necessidades","Campanhas de solidariedade e voluntariado","Articulação com instituições parceiras"],routine:["Definir critérios transparentes de apoio","Planear recursos, voluntários e distribuição","Registar resultados de forma agregada e confidencial"],evidence:["Plano de intervenção","Registo agregado de bens e apoios","Relatório de impacto sem exposição de beneficiários"],indicators:["Acções sociais realizadas","Beneficiários em dados agregados","Recursos mobilizados e entregues"]},
  RECREATION_SPORTS:{focus:"Recreação, desporto e bem-estar",purpose:"Organizar actividades recreativas e desportivas seguras, inclusivas e participativas.",priorities:["Calendário de torneios e actividades","Equipas, inscrições e regras","Segurança, inclusão e logística"],routine:["Definir modalidade, local, regras e responsáveis","Confirmar participantes e condições de segurança","Registar resultados e avaliação"],evidence:["Regulamento e calendário","Escalas e resultados","Relatório de participação e incidentes relevantes"],indicators:["Eventos realizados","Participação por actividade","Modalidades e equipas envolvidas"]},
- STUDIES_PROJECTS:{focus:"Estudos, inovação e projectos",purpose:"Transformar necessidades em propostas estruturadas, projectos viáveis e iniciativas acompanhadas.",priorities:["Diagnóstico e recolha de propostas","Planos de projecto, orçamento e cronograma","Acompanhamento de marcos, riscos e resultados"],routine:["Definir problema, objectivos e beneficiários","Validar recursos, responsáveis e prazos","Acompanhar marcos e actualizar riscos"],evidence:["Proposta e plano de execução","Orçamento e cronograma","Relatório de progresso e avaliação"],indicators:["Projectos em curso","Marcos concluídos no prazo","Projectos concluídos e resultados"]},
  ADOLESCENTS:{focus:"Acompanhamento de adolescentes",purpose:"Promover integração, formação e acompanhamento adequado dos adolescentes, com protecção e supervisão.",priorities:["Programação formativa e recreativa por faixa etária","Envolvimento de encarregados e liderança pastoral quando aplicável","Ambiente seguro, inclusivo e adequado à idade"],routine:["Planear actividades com responsáveis identificados","Aplicar regras de protecção e autorizações necessárias","Acompanhar participação com acesso restrito aos dados individuais"],evidence:["Plano de actividades e conteúdos","Presenças com acesso restrito","Relatório agregado de participação"],indicators:["Actividades realizadas","Participação agregada","Sessões formativas concluídas"]},
  OTHER:{focus:"Plano funcional próprio",purpose:"Organizar as responsabilidades específicas definidas para esta comissão.",priorities:["Definir objectivos e resultados esperados","Distribuir responsabilidades e calendário","Acompanhar execução e comunicar resultados"],routine:["Planear actividades e responsáveis","Executar e registar resultados","Rever dificuldades e próximos passos"],evidence:["Plano de trabalho","Registos de execução","Relatório periódico"],indicators:["Actividades planeadas e realizadas","Participação","Resultados alcançados"]}
+};
+const committeeTypeLabels: Record<string, string> = {
+  EVANGELISM: "Evangelização", COMMUNICATION_INFORMATION: "Comunicação e Informação",
+  FRATERNITY_ECUMENISM: "Fraternidade e Ecumenismo", CULTURE: "Cultura",
+  SOCIAL_COMMUNITY: "Acção Social e Comunitária", RECREATION_SPORTS: "Recreio e Desporto",
+  ADOLESCENTS: "Coordenação dos Adolescentes", OTHER: "Outra comissão"
+};
+const committeeSymbols: Record<string, string> = {
+  EVANGELISM: "✦", COMMUNICATION_INFORMATION: "◉", FRATERNITY_ECUMENISM: "∞",
+  CULTURE: "✺", SOCIAL_COMMUNITY: "♡", RECREATION_SPORTS: "↗", ADOLESCENTS: "◇", OTHER: "✳"
 };
 const defaultCommitteeProfile = committeeProfiles.OTHER;
 
@@ -86,7 +96,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
       .then(result => setParticipants(result.items)).catch(() => setParticipants([]));
   }, [apiUrl, accessToken, canManageStructure]);
 
-  function openCreate() { setSelected(null); setName(""); setDescription(""); setCommitteeTypeCode(""); setError(""); setNotice(""); setModal("create"); }
+  function openCreate() { setSelected(null); setName(""); setDescription(""); setCommitteeTypeCode("OTHER"); setError(""); setNotice(""); setModal("create"); }
   function openEdit() { if (!selected) return; setName(selected.name); setDescription(selected.description ?? ""); setCommitteeTypeCode(selected.committeeTypeCode ?? ""); setError(""); setModal("edit"); }
   function openAssign() { setParticipantId(""); setFunctionTitle(""); setIsLeader(false); setError(""); setModal("assign"); }
   function openResponsible() { setParticipantId(selected?.members.find(member => member.isLeader)?.participant.id ?? ""); setFunctionTitle("Responsável"); setError(""); setModal("responsible"); }
@@ -153,7 +163,9 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
   }
 
   const assignedIds = new Set(selected?.members.map(member => member.participant.id) ?? []);
-  const availableParticipants = participants.filter(person => !assignedIds.has(person.id));
+  const availableParticipants = participants.filter(person => !assignedIds.has(person.id) && isYouthAgeEligible(person.birthDate));
+  const activeCommitteeCount = items.filter(item => item.status === "ACTIVE").length;
+  const committeeMemberTotal = items.reduce((total, item) => total + (item.activeMemberCount ?? 0), 0);
 
   return (
     <div className="page-content committees-page">
@@ -161,6 +173,19 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
         <div><span className="eyebrow">ESTRUTURA ORGANIZACIONAL</span><h1>Comissões</h1><p>Organize as comissões, os seus responsáveis e os respectivos membros.</p></div>
         {canManageStructure && <button className="primary-button committees-add" type="button" onClick={openCreate}>+ Nova comissão</button>}
       </div>
+      <section className="committee-overview-banner" aria-label="Resumo das comissões">
+        <div className="committee-overview-copy">
+          <span>JIMU · ORGANIZAÇÃO E SERVIÇO</span>
+          <h2>Uma juventude. Muitas formas de servir.</h2>
+          <p>Acompanhe equipas, responsabilidades e resultados num só espaço.</p>
+        </div>
+        <div className="committee-overview-metrics">
+          <div><strong>{activeCommitteeCount}</strong><span>Comissões activas</span></div>
+          <div><strong>{committeeMemberTotal}</strong><span>Vínculos activos</span></div>
+          <div><strong>{committeeTypes.length}</strong><span>Perfis funcionais</span></div>
+        </div>
+        <div className="committee-overview-orbit" aria-hidden="true"><i/><i/><i/></div>
+      </section>
       {notice && <div className="success-message" role="status">{notice}</div>}
       {error && !modal && <div className="error-message" role="alert">{error}</div>}
       <div className="committee-filters">
@@ -170,8 +195,8 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
       {loading ? <div className="committee-empty">A carregar comissões...</div> :
         items.length === 0 ? <div className="committee-empty"><strong>Nenhuma comissão registada</strong><p>Comece por criar a primeira comissão da organização.</p>{canManageStructure && <button className="primary-button committees-add" onClick={openCreate}>Criar comissão</button>}</div> :
         <div className="committee-grid">{items.map(item => <button type="button" className={`committee-card ${selected?.id === item.id ? "selected" : ""}`} key={item.id} onClick={() => { setError(""); setNotice(""); void loadDetail(item.id); }}>
-          <div className="committee-card-top"><span className="committee-symbol">▤</span><span className={`member-status ${item.status.toLowerCase()}`}>{item.status === "ACTIVE" ? "Activa" : "Inactiva"}</span></div>
-          <h2>{item.name}</h2><p>{item.description || "Sem descrição."}</p><div className="committee-card-bottom"><span>{item.activeMemberCount ?? 0} membros activos</span><span>Ver detalhes →</span></div>
+          <div className="committee-card-top"><span className="committee-symbol">{committeeSymbols[item.committeeTypeCode ?? "OTHER"] ?? "✳"}</span><span className={`member-status ${item.status.toLowerCase()}`}>{item.status === "ACTIVE" ? "Activa" : "Inactiva"}</span></div>
+          <span className="committee-card-type">{committeeTypeLabels[item.committeeTypeCode ?? "OTHER"] ?? "Outra comissão"}</span><h2>{item.name}</h2><p>{item.description || "Sem descrição."}</p><div className="committee-card-bottom"><span>{item.activeMemberCount ?? 0} membros activos</span><span>Ver detalhes →</span></div>
         </button>)}</div>
       }
       {selected && <section className="committee-detail">
@@ -218,7 +243,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
             <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving || !participantId}>{saving ? "A guardar..." : "Associar membro"}</button></div>
           </form> : <form onSubmit={saveCommittee}>
             <label htmlFor="committee-name">Nome da comissão *</label><input id="committee-name" autoFocus minLength={3} maxLength={140} required value={name} onChange={e => setName(e.target.value)} placeholder="Ex.: Comissão de Evangelização" />
-            <label htmlFor="committee-type">Classificação funcional</label><select id="committee-type" value={committeeTypeCode} onChange={e => setCommitteeTypeCode(e.target.value)}><option value="">Por classificar</option>{committeeTypes.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select><small>Esta classificação determina as sugestões de actividades apresentadas nas actualizações semanais.</small>
+            <label htmlFor="committee-type">Classificação funcional</label><select id="committee-type" value={committeeTypeCode} onChange={e => setCommitteeTypeCode(e.target.value)}>{committeeTypes.map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select><small>Esta classificação determina as sugestões de actividades apresentadas nas actualizações semanais.</small>
             <label htmlFor="committee-description">Descrição</label><textarea id="committee-description" maxLength={2000} rows={4} value={description} onChange={e => setDescription(e.target.value)} placeholder="Objectivos e responsabilidades da comissão..." />
             {error && <div className="error-message">{error}</div>}
             <div className="modal-actions"><button className="secondary-button" type="button" onClick={() => setModal(null)}>Cancelar</button><button className="primary-button" type="submit" disabled={saving}>{saving ? "A guardar..." : "Guardar comissão"}</button></div>

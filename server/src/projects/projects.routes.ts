@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { OrganizationParticipant, Project, ProjectMember, Role, UserRole } from "../models";
 import { sequelize } from "../config/database";
+import { isEligibleYouthBirthDate, youthAgeValidationMessage } from "../shared/youth-age";
 import { addProjectMemberSchema, createProjectSchema, listProjectsSchema, updateProjectSchema } from "./projects.schemas";
 
 export const projectsRouter = Router();
@@ -62,6 +63,7 @@ projectsRouter.post("/", requirePermission("projects.manage"), requireRole("DIRE
       where: { id: parsed.data.coordinatorParticipantId, organizationId: req.auth!.organizationId, status: "ACTIVE" }
     });
     if (!coordinator) return res.status(404).json({ success: false, error: { code: "COORDINATOR_NOT_FOUND", message: "Coordenador activo não encontrado nesta organização." } });
+    if (!coordinator.birthDate || !isEligibleYouthBirthDate(String(coordinator.birthDate))) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     const duplicate = await Project.findOne({ where: { organizationId: req.auth!.organizationId, name: { [Op.iLike]: parsed.data.name } } });
     if (duplicate) return res.status(409).json({ success: false, error: { code: "PROJECT_EXISTS", message: "Já existe um projecto com este nome." } });
     const project = await sequelize.transaction(async transaction => {
@@ -147,6 +149,7 @@ projectsRouter.patch("/:id/coordinator", requirePermission("projects.manage"), r
     if (!project) return res.status(404).json({ success: false, error: { code: "PROJECT_NOT_FOUND", message: "Projecto não encontrado." } });
     const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
     if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
+    if (!participant.birthDate || !isEligibleYouthBirthDate(String(participant.birthDate))) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     await sequelize.transaction(async transaction => {
       const current = await ProjectMember.findOne({ where: { projectId: project.id, organizationId: req.auth!.organizationId, assignmentRole: "COORDINATOR", status: "ACTIVE" }, transaction });
       if (current?.participantId === participant.id) return;
@@ -194,6 +197,7 @@ projectsRouter.post("/:id/members", requirePermission("projects.manage"), async 
     }
     const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
     if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
+    if (!participant.birthDate || !isEligibleYouthBirthDate(String(participant.birthDate))) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     const existing = await ProjectMember.findOne({ where: { projectId: project.id, participantId: participant.id, status: "ACTIVE" } });
     if (existing) return res.status(409).json({ success: false, error: { code: "PROJECT_MEMBER_EXISTS", message: "Esta pessoa já tem um registo neste projecto." } });
     const assignment = await ProjectMember.create({

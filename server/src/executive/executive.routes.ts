@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { ExecutiveAppointment, OrganizationParticipant, Role, UserRole } from "../models";
 import { sequelize } from "../config/database";
+import { isEligibleYouthBirthDate, youthAgeValidationMessage } from "../shared/youth-age";
 import { createExecutiveAppointmentSchema } from "./executive.schemas";
 
 export const executiveRouter = Router();
@@ -48,6 +49,7 @@ executiveRouter.post("/", requirePermission("executive.manage"), requireRole("DI
       where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" }
     });
     if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
+    if (!participant.birthDate || !isEligibleYouthBirthDate(String(participant.birthDate))) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     const existing = await ExecutiveAppointment.findOne({
       where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" }
     });

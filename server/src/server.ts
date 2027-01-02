@@ -8,8 +8,9 @@ async function bootstrap(): Promise<void> {
     await sequelize.authenticate();
     console.info("PostgreSQL connection established.");
 
-    const httpServer = app.listen(env.PORT, () => {
-      console.info(`GestJuveMetodista API running on port ${env.PORT}`);
+    const host = process.env.HOST ?? (env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+    const httpServer = app.listen(env.PORT, host, () => {
+      console.info(`GestJuveMetodista API running on http://${host}:${env.PORT}`);
     });
 
     const shutdown = async (signal: string): Promise<void> => {

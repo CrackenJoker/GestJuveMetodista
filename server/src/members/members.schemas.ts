@@ -1,3 +1,4 @@
+import { isEligibleYouthBirthDate, youthAgeValidationMessage } from "../shared/youth-age";
 import { z } from "zod";
 
 const optionalEmail = z.union([z.string().trim().email().max(254), z.literal("")]).optional()
@@ -7,6 +8,7 @@ const optionalPhone = z.union([z.string().trim().max(40), z.literal("")]).option
 
 export const createParticipantSchema = z.object({
   fullName: z.string().trim().min(3).max(160),
+  birthDate: z.string().date().refine(isEligibleYouthBirthDate, { message: youthAgeValidationMessage }),
   email: optionalEmail,
   phone: optionalPhone,
   joinedAt: z.string().datetime().optional()
@@ -14,6 +16,7 @@ export const createParticipantSchema = z.object({
 
 export const updateParticipantSchema = z.object({
   fullName: z.string().trim().min(3).max(160).optional(),
+  birthDate: z.string().date().optional(),
   email: optionalEmail,
   phone: optionalPhone,
   status: z.enum(["ACTIVE", "INACTIVE"]).optional()

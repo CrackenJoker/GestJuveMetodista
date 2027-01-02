@@ -5,12 +5,13 @@ import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { CommitteeMember, ExecutiveAppointment, Membership, OrganizationParticipant, ProjectMember, Role, User, UserRole } from "../models";
 import { sequelize } from "../config/database";
+import { isEligibleYouthBirthDate, youthAgeValidationMessage } from "../shared/youth-age";
 import { createAccountSchema, createParticipantSchema, listParticipantsSchema, updateParticipantSchema } from "./members.schemas";
 
 export const membersRouter = Router();
 membersRouter.use(authenticate);
 
-const publicFields = ["id", "fullName", "email", "phone", "status", "membershipId", "joinedAt", "createdAt", "updatedAt"];
+const publicFields = ["id", "fullName", "email", "phone", "birthDate", "status", "membershipId", "joinedAt", "createdAt", "updatedAt"];
 
 membersRouter.get("/", requirePermission("members.read"), requireRole("ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY"), async (req, res) => {
   const parsed = listParticipantsSchema.safeParse(req.query);
@@ -38,7 +39,10 @@ membersRouter.get("/", requirePermission("members.read"), requireRole("ADMIN", "
 
 membersRouter.post("/", requirePermission("members.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = createParticipantSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Dados do membro inválidos.", details: parsed.error.flatten() } });
+  if (!parsed.success) {
+    const birthDateError = parsed.error.issues.find(issue => issue.path[0] === "birthDate");
+    return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: birthDateError?.message ?? "Dados do membro inválidos.", details: parsed.error.flatten() } });
+  }
   try {
     if (parsed.data.email) {
       const existing = await OrganizationParticipant.findOne({ where: { organizationId: req.auth!.organizationId, email: { [Op.iLike]: parsed.data.email } } });
@@ -46,7 +50,7 @@ membersRouter.post("/", requirePermission("members.manage"), requireRole("DIRECT
     }
     const member = await OrganizationParticipant.create({
       id: randomUUID(), organizationId: req.auth!.organizationId, membershipId: null,
-      fullName: parsed.data.fullName, email: parsed.data.email ?? null, phone: parsed.data.phone ?? null,
+      fullName: parsed.data.fullName, email: parsed.data.email ?? null, phone: parsed.data.phone ?? null, birthDate: parsed.data.birthDate,
       status: "ACTIVE", joinedAt: parsed.data.joinedAt ? new Date(parsed.data.joinedAt) : new Date()
     });
     return res.status(201).json({ success: true, data: member });
@@ -64,6 +68,7 @@ membersRouter.post("/:id/account", requirePermission("users.manage"), requireRol
       where: { id: req.params.id, organizationId: req.auth!.organizationId, status: "ACTIVE" }
     });
     if (!participant) return res.status(404).json({ success: false, error: { code: "MEMBER_NOT_FOUND", message: "Membro activo não encontrado." } });
+    if (!participant.birthDate || !isEligibleYouthBirthDate(String(participant.birthDate))) return res.status(422).json({ success: false, error: { code: "YOUTH_AGE_OUT_OF_RANGE", message: youthAgeValidationMessage } });
     if (participant.membershipId) return res.status(409).json({ success: false, error: { code: "ACCOUNT_ALREADY_EXISTS", message: "Este membro já possui uma conta de acesso." } });
     const duplicate = await User.findOne({ where: { email: { [Op.iLike]: parsed.data.email } } });
     if (duplicate) return res.status(409).json({ success: false, error: { code: "USER_EMAIL_EXISTS", message: "Este email já está associado a uma conta. Utilize outro email." } });

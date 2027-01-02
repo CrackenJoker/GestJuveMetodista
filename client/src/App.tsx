@@ -110,7 +110,7 @@ export default function App() {
   const [activePage, setActivePage] = useState(readPageFromUrl);
   const [isCompactLayout, setIsCompactLayout] = useState(() => window.matchMedia("(max-width: 720px)").matches);
   const [sidebarHidden, setSidebarHidden] = useState(() => window.matchMedia("(max-width: 720px)").matches || localStorage.getItem("gjm_sidebar_hidden") === "true");
-  const [theme, setTheme] = useState<"dark" | "light">(() => localStorage.getItem("gjm_theme") === "light" ? "light" : "dark");
+  const [theme, setTheme] = useState<"dark" | "light">(() => localStorage.getItem("gjm_theme") === "dark" ? "dark" : "light");
   useEffect(() => { localStorage.setItem("gjm_theme", theme); }, [theme]);
   useEffect(() => { localStorage.setItem("gjm_sidebar_hidden", String(sidebarHidden)); }, [sidebarHidden]);
   useEffect(() => {
@@ -384,7 +384,7 @@ export default function App() {
     <main className={`app-layout theme-${theme} ${sidebarHidden ? "sidebar-hidden" : ""} ${isCompactLayout ? "compact-layout" : ""}`}>
       {isCompactLayout && !sidebarHidden && <button type="button" className="mobile-menu-backdrop" aria-label="Fechar menu" onClick={() => setSidebarHidden(true)} />}
       <aside className="sidebar">
-        <div className="sidebar-brand"><span className="brand-symbol">GJ</span><span>GestJuve<span className="brand-muted">Metodista</span></span></div>
+        <div className="sidebar-brand"><span className="brand-symbol">GJ</span><span className="sidebar-brand-copy"><strong>GestJuve</strong><small>JUVENTUDE METODISTA</small></span></div>
         <div className="org-switcher"><span className="org-avatar">{profile.organization.name.slice(0, 1).toUpperCase()}</span><span className="org-text"><strong>{profile.organization.name}</strong><small>{profile.organization.slug}</small></span><span className="chevron">⌄</span></div>
         <span className="nav-caption">MENU PRINCIPAL</span>
         <nav className="side-nav" aria-label="Menu principal">
