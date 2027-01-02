@@ -11,6 +11,7 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
        SET committee_type_code = 'OTHER'
      WHERE committee_type_code = 'STUDIES_PROJECTS'
         OR committee_type_code IS NULL;
+    ALTER TABLE committees ALTER COLUMN committee_type_code SET NOT NULL;
 
     UPDATE activity_catalog ac
        SET committee_type_code = 'OTHER',
@@ -28,7 +29,7 @@ export async function up(queryInterface: QueryInterface): Promise<void> {
 
     ALTER TABLE committees DROP CONSTRAINT IF EXISTS ck_committee_type_code;
     ALTER TABLE committees ADD CONSTRAINT ck_committee_type_code CHECK (
-      committee_type_code IS NULL OR committee_type_code IN (
+      committee_type_code IN (
         'EVANGELISM','COMMUNICATION_INFORMATION','FRATERNITY_ECUMENISM','CULTURE',
         'SOCIAL_COMMUNITY','RECREATION_SPORTS','ADOLESCENTS','OTHER'
       )
@@ -49,6 +50,7 @@ export async function down(queryInterface: QueryInterface): Promise<void> {
   // comissão que a estrutura local não reconhece. O rollback apenas volta
   // a permitir o código antigo ao nível das constraints.
   await queryInterface.sequelize.query(`
+    ALTER TABLE committees ALTER COLUMN committee_type_code DROP NOT NULL;
     ALTER TABLE committees DROP CONSTRAINT IF EXISTS ck_committee_type_code;
     ALTER TABLE committees ADD CONSTRAINT ck_committee_type_code CHECK (
       committee_type_code IS NULL OR committee_type_code IN (
