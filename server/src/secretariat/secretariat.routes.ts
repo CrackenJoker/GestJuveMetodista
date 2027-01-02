@@ -16,7 +16,7 @@ const nullableText = (max: number) => z.union([z.string().trim().max(max), z.lit
 const memberSchema = z.object({
   fullName: z.string().trim().min(3).max(160),
   email: z.union([z.string().trim().email().max(254), z.literal("")]).optional().transform(v => v ? v.toLowerCase() : null),
-  phone: nullableText(40), birthDate: z.string().date().refine(isEligibleYouthBirthDate, { message: youthAgeValidationMessage }),
+  phone: nullableText(40), birthDate: z.string().date(),
   gender: z.enum(["MALE","FEMALE","OTHER","NOT_INFORMED"]).optional().nullable(),
   address: nullableText(240), locality: nullableText(120),
   membershipCategory: z.enum(["CATECHUMEN","EFFECTIVE","APPROVED"]).default("EFFECTIVE"),
@@ -84,6 +84,7 @@ secretariatRouter.post("/members", canWrite, async (req,res) => {
   if(!parsed.success) return res.status(400).json({success:false,error:{code:"VALIDATION_ERROR",message:"Verifique os dados do membro.",details:parsed.error.flatten()}});
   try {
     const data=parsed.data;
+    if(!isEligibleYouthBirthDate(data.birthDate)) return res.status(422).json({success:false,error:{code:"YOUTH_AGE_OUT_OF_RANGE",message:youthAgeValidationMessage}});
     if(data.membershipNumber && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,membershipNumber:data.membershipNumber}}))
       return res.status(409).json({success:false,error:{code:"MEMBERSHIP_NUMBER_EXISTS",message:"Este número de membro já está atribuído."}});
     if(data.email && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,email:{[Op.iLike]:data.email}}}))
@@ -104,6 +105,7 @@ secretariatRouter.patch("/members/:id", canWrite, async (req,res) => {
     const member=await OrganizationParticipant.findOne({where:{id:req.params.id,organizationId:req.auth!.organizationId}});
     if(!member) return res.status(404).json({success:false,error:{code:"MEMBER_NOT_FOUND",message:"Membro não encontrado."}});
     const data=parsed.data as any;
+    if(data.birthDate && data.birthDate !== String(member.birthDate ?? "").slice(0,10) && !isEligibleYouthBirthDate(data.birthDate)) return res.status(422).json({success:false,error:{code:"YOUTH_AGE_OUT_OF_RANGE",message:youthAgeValidationMessage}});
     if(data.membershipNumber && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,id:{[Op.ne]:member.id},membershipNumber:data.membershipNumber}}))
       return res.status(409).json({success:false,error:{code:"MEMBERSHIP_NUMBER_EXISTS",message:"Este número de membro já está atribuído."}});
     if(data.email && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,id:{[Op.ne]:member.id},email:{[Op.iLike]:data.email}}}))
