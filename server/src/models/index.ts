@@ -81,7 +81,7 @@ OrganizationParticipant.init({
 
 export class Committee extends Model {
   declare id: string; declare organizationId: string; declare name: string; declare description: string | null;
-  declare status: string; declare committeeTypeCode: string | null; declare createdBy: string; declare createdAt: Date; declare updatedAt: Date;
+  declare status: string; declare committeeTypeCode: string; declare createdBy: string; declare createdAt: Date; declare updatedAt: Date;
 }
 Committee.init({
   id: { type: DataTypes.UUID, primaryKey: true, defaultValue: DataTypes.UUIDV4 },
@@ -89,7 +89,7 @@ Committee.init({
   name: { type: DataTypes.STRING(140), allowNull: false },
   description: { type: DataTypes.TEXT, allowNull: true },
   status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: "ACTIVE" },
-  committeeTypeCode: { type: DataTypes.STRING(50), allowNull: true, field: "committee_type_code" },
+  committeeTypeCode: { type: DataTypes.STRING(50), allowNull: false, field: "committee_type_code" },
   createdBy: { type: DataTypes.UUID, allowNull: false, field: "created_by" }
 }, { sequelize, tableName: "committees", underscored: true, timestamps: true });
 
