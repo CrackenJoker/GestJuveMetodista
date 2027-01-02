@@ -129,7 +129,7 @@ membersRouter.post("/:id/account", requirePermission("users.manage"), requireRol
   }
 });
 
-membersRouter.get("/:id", requirePermission("members.read"), requireRole("ADMIN", "DIRECTOR", "SECRETARY"), async (req, res) => {
+membersRouter.get("/:id", requirePermission("members.read"), requireRole("ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY"), async (req, res) => {
   try {
     const member = await OrganizationParticipant.findOne({ where: { id: req.params.id, organizationId: req.auth!.organizationId }, attributes: publicFields });
     if (!member) return res.status(404).json({ success: false, error: { code: "MEMBER_NOT_FOUND", message: "Membro não encontrado." } });
