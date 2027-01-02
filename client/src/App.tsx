@@ -353,7 +353,7 @@ export default function App() {
   const canViewOrganizationProfile = isDirector || isViceDirector || isSecretary;
   const canManageOrganizationProfile = isDirector || isViceDirector;
   const canViewReports = isDirector || isViceDirector || isSecretary || isCommitteeLead || isProjectLead;
-  const canViewMembers = isDirector || isSecretary;
+  const canViewMembers = isDirector || isViceDirector || isSecretary;
   const canViewSecretariat = isDirector || isSecretary;
   const canViewFinance = isDirector || isTreasurer;
   const canManageMembers = isDirector || isViceDirector;
