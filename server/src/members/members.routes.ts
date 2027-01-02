@@ -1,6 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import { Op, WhereOptions } from "sequelize";
+import { Op, QueryTypes, WhereOptions } from "sequelize";
 import { randomUUID } from "node:crypto";
 import { authenticate, requirePermission, requireRole } from "../auth/auth.middleware";
 import { CommitteeMember, ExecutiveAppointment, Membership, OrganizationParticipant, ProjectMember, Role, User, UserRole } from "../models";
@@ -12,7 +12,7 @@ membersRouter.use(authenticate);
 
 const publicFields = ["id", "fullName", "email", "phone", "status", "membershipId", "joinedAt", "createdAt", "updatedAt"];
 
-membersRouter.get("/", requirePermission("members.read"), requireRole("ADMIN", "DIRECTOR", "SECRETARY"), async (req, res) => {
+membersRouter.get("/", requirePermission("members.read"), requireRole("ADMIN", "DIRECTOR", "VICE_DIRECTOR", "SECRETARY"), async (req, res) => {
   const parsed = listParticipantsSchema.safeParse(req.query);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Parâmetros de pesquisa inválidos.", details: parsed.error.flatten() } });
   const { q, status, page, pageSize } = parsed.data;
@@ -56,7 +56,7 @@ membersRouter.post("/", requirePermission("members.manage"), requireRole("DIRECT
 });
 
 
-membersRouter.post("/:id/account", requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
+membersRouter.post("/:id/account", requirePermission("users.manage"), requireRole("DIRECTOR", "VICE_DIRECTOR"), async (req, res) => {
   const parsed = createAccountSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ success: false, error: { code: "VALIDATION_ERROR", message: "Indique um email válido e uma palavra-passe temporária com pelo menos 12 caracteres.", details: parsed.error.flatten() } });
   try {
@@ -72,10 +72,16 @@ membersRouter.post("/:id/account", requireRole("DIRECTOR", "VICE_DIRECTOR"), asy
         where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" },
         attributes: ["positionCode"]
       }),
-      CommitteeMember.findAll({
-        where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE" },
-        attributes: ["functionTitle", "isLeader"]
-      }),
+      sequelize.query<{ functionTitle: string | null; isLeader: boolean }>(
+        `SELECT cm.function_title AS "functionTitle", cm.is_leader AS "isLeader"
+         FROM committee_members cm
+         INNER JOIN committees c ON c.id = cm.committee_id
+           AND c.organization_id = cm.organization_id
+         WHERE cm.organization_id = :organizationId
+           AND cm.participant_id = :participantId
+           AND cm.status = 'ACTIVE' AND c.status = 'ACTIVE'`,
+        { replacements: { organizationId: req.auth!.organizationId, participantId: participant.id }, type: QueryTypes.SELECT }
+      ),
       ProjectMember.findAll({
         where: { organizationId: req.auth!.organizationId, participantId: participant.id, status: "ACTIVE", assignmentRole: "COORDINATOR" },
         attributes: ["id"]
@@ -86,8 +92,8 @@ membersRouter.post("/:id/account", requireRole("DIRECTOR", "VICE_DIRECTOR"), asy
       const code = appointment.get("positionCode") as string;
       roleCodes.add(code === "EXECUTIVE_MEMBER" ? "COLLABORATOR" : code);
     }
-    if (committeeAssignments.some(item => Boolean(item.get("isLeader")))) roleCodes.add("COMMITTEE_COORDINATOR");
-    if (committeeAssignments.some(item => /secret[aá]ri[oa]/i.test(String(item.get("functionTitle") ?? "")))) roleCodes.add("COMMITTEE_SECRETARY");
+    if (committeeAssignments.some(item => Boolean(item.isLeader))) roleCodes.add("COMMITTEE_COORDINATOR");
+    if (committeeAssignments.some(item => /secret[aá]ri[oa]/i.test(item.functionTitle ?? ""))) roleCodes.add("COMMITTEE_SECRETARY");
     if (projectAssignments.length) roleCodes.add("PROJECT_COORDINATOR");
     if (!roleCodes.size) roleCodes.add("COLLABORATOR");
 
