@@ -19,12 +19,20 @@ async function api<T>(url: string, token: string, init?: RequestInit): Promise<T
 }
 
 const emptyDraft: Draft = { fullName: "", email: "", phone: "", birthDate: "" };
-const ageLabel = (birthDate: string | null) => {
-  if (!birthDate) return "Idade por confirmar";
+const getAge = (birthDate: string | null) => {
+  if (!birthDate) return null;
   const [year, month, day] = birthDate.slice(0, 10).split("-").map(Number);
   const today = new Date(); let age = today.getFullYear() - year;
   if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age--;
-  return `${age} anos`;
+  return age;
+};
+const ageLabel = (birthDate: string | null) => {
+  const age = getAge(birthDate);
+  return age === null ? "Idade por confirmar" : `${age} anos`;
+};
+const isEligibleYouth = (birthDate: string | null) => {
+  const age = getAge(birthDate);
+  return age !== null && age >= 12 && age <= 25;
 };
 
 export default function MembersPage({ accessToken, apiUrl, canManageMembers, canManageAccounts }: Props) {
@@ -158,7 +166,7 @@ export default function MembersPage({ accessToken, apiUrl, canManageMembers, can
                   <td>{member.phone ?? "—"}</td>
                   <td>{new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(new Date(member.joinedAt))}</td>
                   <td><span className={`member-status ${member.status.toLowerCase()}`}>{member.status === "ACTIVE" ? "Activo" : "Inactivo"}</span></td>
-                  {canManageMembers && <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>}
+                  {canManageMembers && <td><div className="member-actions"><button type="button" onClick={() => openEdit(member)}>Editar</button>{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && isEligibleYouth(member.birthDate) && <button type="button" onClick={() => openAccount(member)}>Criar acesso</button>}{canManageAccounts && member.status === "ACTIVE" && !member.membershipId && !member.birthDate && <button type="button" onClick={() => openEdit(member)}>Completar nascimento</button>}{canManageAccounts && member.birthDate && !isEligibleYouth(member.birthDate) && <small className="member-age-guidance">Fora da faixa 12–25</small>}<button type="button" onClick={() => void toggleStatus(member)}>{member.status === "ACTIVE" ? "Inactivar" : "Reactivar"}</button></div>{member.membershipId && <small className="member-subtitle">Conta de acesso activa</small>}</td>}
                 </tr>)}
             </tbody>
           </table>
