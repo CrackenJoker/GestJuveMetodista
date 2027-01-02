@@ -1672,3 +1672,43 @@ button, a, input, select, textarea { touch-action: manipulation; }
   line-height:1.5;
 }
 .theme-dark .secretary-form label small { color:#9eb4a4; }
+
+.committee-overview-banner {
+  position:relative; display:flex; align-items:center; justify-content:space-between; gap:28px;
+  overflow:hidden; min-height:174px; margin:0 0 24px; padding:27px clamp(22px,3vw,38px);
+  border:1px solid rgba(255,255,255,.08); border-radius:21px;
+  background:radial-gradient(circle at 88% 15%,rgba(200,237,112,.19),transparent 23%),linear-gradient(115deg,#10372e 0%,#1b5141 70%,#2b6550 100%);
+  color:#f7f8f0; box-shadow:0 17px 38px rgba(20,59,50,.13);
+}
+.committee-overview-copy { position:relative; z-index:1; max-width:440px; }
+.committee-overview-copy>span { color:#c8ed70; font-size:8px; font-weight:850; letter-spacing:.2em; }
+.committee-overview-copy h2 { margin:11px 0 8px; color:#f6f8ef; font:800 clamp(20px,2.1vw,27px)/1.15 Manrope,sans-serif; letter-spacing:-.05em; }
+.committee-overview-copy p { margin:0; color:#c0d5c8; font-size:11px; line-height:1.6; }
+.committee-overview-metrics { position:relative; z-index:1; display:flex; gap:clamp(17px,2.8vw,38px); padding-right:clamp(50px,8vw,110px); }
+.committee-overview-metrics div { display:flex; min-width:76px; flex-direction:column; gap:5px; }
+.committee-overview-metrics strong { color:#d7f58e; font:800 30px Manrope,sans-serif; letter-spacing:-.06em; }
+.committee-overview-metrics span { color:#c0d5c8; font-size:9px; white-space:nowrap; }
+.committee-overview-orbit { position:absolute; right:25px; top:50%; width:145px; height:145px; border:1px solid rgba(222,244,183,.23); border-radius:50%; transform:translateY(-50%); }
+.committee-overview-orbit i { position:absolute; inset:17px; border:1px solid rgba(222,244,183,.17); border-radius:50%; }
+.committee-overview-orbit i:nth-child(2) { inset:36px; }
+.committee-overview-orbit i:nth-child(3) { inset:55px; background:rgba(200,237,112,.16); border-color:rgba(200,237,112,.3); }
+.theme-dark .committee-overview-banner { box-shadow:0 17px 38px rgba(0,0,0,.2); }
+@media (max-width:850px) {
+  .committee-overview-banner { align-items:flex-start; flex-direction:column; gap:20px; }
+  .committee-overview-metrics { padding-right:0; }
+  .committee-overview-orbit { right:16px; top:27px; width:95px; height:95px; transform:none; opacity:.7; }
+  .committee-overview-orbit i { inset:11px; }
+  .committee-overview-orbit i:nth-child(2) { inset:24px; }
+  .committee-overview-orbit i:nth-child(3) { inset:37px; }
+}
+@media (max-width:520px) {
+  .committee-overview-banner { padding:22px 18px; }
+  .committee-overview-copy { max-width:260px; }
+  .committee-overview-metrics { width:100%; justify-content:space-between; gap:8px; }
+  .committee-overview-metrics strong { font-size:24px; }
+  .committee-overview-metrics span { font-size:8px; white-space:normal; }
+  .committee-overview-orbit { width:76px; height:76px; right:13px; top:20px; }
+  .committee-overview-orbit i { inset:9px; }
+  .committee-overview-orbit i:nth-child(2) { inset:19px; }
+  .committee-overview-orbit i:nth-child(3) { inset:29px; }
+}
