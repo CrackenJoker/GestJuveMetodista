@@ -108,7 +108,6 @@ secretariatRouter.patch("/members/:id", canWrite, async (req,res) => {
     const member=await OrganizationParticipant.findOne({where:{id:req.params.id,organizationId:req.auth!.organizationId}});
     if(!member) return res.status(404).json({success:false,error:{code:"MEMBER_NOT_FOUND",message:"Membro não encontrado."}});
     const data=parsed.data as any;
-    if(data.birthDate && data.birthDate !== String(member.birthDate ?? "").slice(0,10) && !isEligibleYouthBirthDate(data.birthDate)) return res.status(422).json({success:false,error:{code:"YOUTH_AGE_OUT_OF_RANGE",message:youthAgeValidationMessage}});
     if(data.membershipNumber && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,id:{[Op.ne]:member.id},membershipNumber:data.membershipNumber}}))
       return res.status(409).json({success:false,error:{code:"MEMBERSHIP_NUMBER_EXISTS",message:"Este número de membro já está atribuído."}});
     if(data.email && await OrganizationParticipant.findOne({where:{organizationId:req.auth!.organizationId,id:{[Op.ne]:member.id},email:{[Op.iLike]:data.email}}}))
