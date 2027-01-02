@@ -77,7 +77,7 @@ export default function SecretaryPage({accessToken,apiUrl,roles}:Props){
   {tab==="overview"&&<><div className="secretary-kpis">
    <article><span>Jovens na faixa etária</span><strong>{stats?.eligibleYouth??0}</strong><small>12 aos 25 anos, inclusive</small></article>
    <article><span>Jovens activos</span><strong>{stats?.activeYouth??0}</strong><small>Activos e entre 12–25 anos</small></article>
-   <article><span>Fora da faixa</span><strong>{stats?.outsideAgeRange??0}</strong><small>Registos históricos a rever</small></article>
+   <article><span>Fora da faixa</span><strong>{stats?.outsideAgeRange??0}</strong><small>Menores de 12 ou maiores de 25</small></article>
    <article><span>Catecúmenos</span><strong>{stats?.categories?.CATECHUMEN??0}</strong><small>Em preparação</small></article>
    <article><span>Efectivos</span><strong>{stats?.categories?.EFFECTIVE??0}</strong><small>Membros efectivos</small></article>
    <article><span>Aprovados</span><strong>{stats?.categories?.APPROVED??0}</strong><small>Categoria aprovada</small></article>
