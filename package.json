@@ -9,6 +9,11 @@
     "build": "npm run build --workspace client && npm run build --workspace server",
     "test": "npm run test --workspace server"
   },
+  "overrides": {
+    "sequelize": {
+      "uuid": "^11.1.1"
+    }
+  },
   "devDependencies": {
     "concurrently": "^9.1.2",
     "typescript": "^5.7.3"
