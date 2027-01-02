@@ -39,7 +39,7 @@ jobs:
       - name: Report production dependency advisories
         run: |
           npm audit --omit=dev --json > /tmp/gestjuve-audit.json || true
-          node -e 'const a=require("/tmp/gestjuve-audit.json"); console.log("Production dependency audit:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name,v] of Object.entries(a.vulnerabilities ?? {})) console.log(name, v.severity, v.range, v.fixAvailable ? "fix available" : "no automatic fix");'
+          node -e 'const a=require("/tmp/gestjuve-audit.json"); console.log("Production dependency audit:", JSON.stringify(a.metadata?.vulnerabilities ?? {})); for (const [name,v] of Object.entries(a.vulnerabilities ?? {})) console.log(name, v.severity, v.range, JSON.stringify(v.via?.map(x => typeof x === "string" ? x : {title:x.title,url:x.url,range:x.range})), JSON.stringify(v.fixAvailable));'
       - run: npm run build
       - name: Validate database migrations
         run: npm run migrate --workspace server -- up
