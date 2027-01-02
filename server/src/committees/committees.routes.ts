@@ -229,7 +229,7 @@ committeesRouter.post("/:id/members", requirePermission("committees.manage"), re
     const participant = await OrganizationParticipant.findOne({ where: { id: parsed.data.participantId, organizationId: req.auth!.organizationId, status: "ACTIVE" } });
     if (!participant) return res.status(404).json({ success: false, error: { code: "PARTICIPANT_NOT_FOUND", message: "Membro activo não encontrado nesta organização." } });
     const existing = await CommitteeMember.findOne({ where: { committeeId: committee.id, participantId: participant.id } });
-    if (existing) return res.status(409).json({ success: false, error: { code: "COMMITTEE_MEMBER_EXISTS", message: "Esta pessoa já tem um registo nesta comissão." } });
+    if (existing?.status === "ACTIVE") return res.status(409).json({ success: false, error: { code: "COMMITTEE_MEMBER_EXISTS", message: "Esta pessoa já está activa nesta comissão." } });
     const assignment = await sequelize.transaction(async transaction => {
       const affectedParticipants = new Set<string>([participant.id]);
       if (parsed.data.isLeader) {
@@ -242,11 +242,16 @@ committeesRouter.post("/:id/members", requirePermission("committees.manage"), re
           where: { organizationId: req.auth!.organizationId, committeeId: committee.id, isLeader: true, status: "ACTIVE" }, transaction
         });
       }
-      const created = await CommitteeMember.create({
-        id: randomUUID(), organizationId: req.auth!.organizationId, committeeId: committee.id,
-        participantId: participant.id, functionTitle: parsed.data.functionTitle ?? null,
-        isLeader: parsed.data.isLeader, status: "ACTIVE", joinedAt: new Date()
-      }, { transaction });
+      const created = existing
+        ? await existing.update({
+            functionTitle: parsed.data.functionTitle ?? null, isLeader: parsed.data.isLeader,
+            status: "ACTIVE", joinedAt: new Date(), leftAt: null
+          }, { transaction })
+        : await CommitteeMember.create({
+            id: randomUUID(), organizationId: req.auth!.organizationId, committeeId: committee.id,
+            participantId: participant.id, functionTitle: parsed.data.functionTitle ?? null,
+            isLeader: parsed.data.isLeader, status: "ACTIVE", joinedAt: new Date(), leftAt: null
+          }, { transaction });
       for (const affectedId of affectedParticipants) {
         await syncCommitteeAccessRoles(req.auth!.organizationId, affectedId, req.auth!.userId, transaction);
       }
