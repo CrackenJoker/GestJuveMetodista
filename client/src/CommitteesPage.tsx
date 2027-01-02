@@ -180,7 +180,7 @@ export default function CommitteesPage({ accessToken, apiUrl, roles }: Props) {
         </div>
         <div className="committee-overview-metrics">
           <div><strong>{activeCommitteeCount}</strong><span>Comissões activas</span></div>
-          <div><strong>{committeeMemberTotal}</strong><span>Membros associados</span></div>
+          <div><strong>{committeeMemberTotal}</strong><span>Vínculos activos</span></div>
           <div><strong>{committeeTypes.length}</strong><span>Perfis funcionais</span></div>
         </div>
         <div className="committee-overview-orbit" aria-hidden="true"><i/><i/><i/></div>
